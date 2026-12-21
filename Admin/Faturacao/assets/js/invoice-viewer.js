@@ -193,6 +193,9 @@
     }
 
     invoiceDialog.addEventListener("close", releasePdf);
+    invoiceDialog.addEventListener("click", function (event) {
+        if (event.target === invoiceDialog) invoiceDialog.close();
+    });
 
     window.finoraInvoicePdf = {
         open: openInvoiceData

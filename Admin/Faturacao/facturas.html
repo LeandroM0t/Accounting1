@@ -9,14 +9,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/dashboard.css" />
+    <link rel="stylesheet" href="assets/dashboard.css?v=15" />
     <link rel="stylesheet" href="../../Assets/app-controls.css" />
-    <script src="../../Assets/auth-client.js" defer></script>
+    <script src="../../Assets/auth-client.js?v=13" defer></script>
     <script src="assets/js/auth-guard.js" defer></script>
     <script src="../../Assets/app-controls.js" defer></script>
     <script src="assets/js/sidebar.js" defer></script>
     <script src="assets/js/invoice-viewer.js" defer></script>
-    <script src="assets/js/facturas.js" defer></script>
+    <script src="assets/js/facturas.js?v=17" defer></script>
   </head>
   <body>
     <div class="dashboard-shell invoices-page">
@@ -134,14 +134,25 @@
           </div>
 
           <section class="metric-grid" aria-label="Resumo das facturas">
-            <article class="metric-card"><div class="metric-label">Total faturado<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5" /></svg></div><strong class="metric-value">199,300.00Kz</strong><p class="metric-change"><span>+12.8%</span> vs. mês passado</p></article>
-            <article class="metric-card"><div class="metric-label">Coletado<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="m8 12 2.5 2.5L16 9" /></svg></div><strong class="metric-value">167,170.00Kz</strong><p class="metric-note">121 facturas pagas</p></article>
-            <article class="metric-card"><div class="metric-label">Atrasado<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 1.5" /></svg></div><strong class="metric-value">32,130.00Kz</strong><p class="metric-note">24 facturas aguardando pagamento</p></article>
-            <article class="metric-card"><div class="metric-label">Vencido<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v4m0 4h.01" /></svg></div><strong class="metric-value">8,240.00Kz</strong><p class="metric-note">6 facturas vencidas</p></article>
+            <article class="metric-card"><div class="metric-label">Total faturado<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5" /></svg></div><strong class="metric-value" id="invoiceTotalValue">0.00Kz</strong><p class="metric-change"><span id="invoiceTotalCount">0 facturas</span> no registo</p></article>
+            <article class="metric-card"><div class="metric-label">Coletado<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="m8 12 2.5 2.5L16 9" /></svg></div><strong class="metric-value" id="invoiceCollectedValue">0.00Kz</strong><p class="metric-note" id="invoiceCollectedCount">0 facturas pagas</p></article>
+            <article class="metric-card"><div class="metric-label">Atrasado<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 1.5" /></svg></div><strong class="metric-value" id="invoicePendingValue">0.00Kz</strong><p class="metric-note" id="invoicePendingCount">0 facturas aguardando pagamento</p></article>
+            <article class="metric-card"><div class="metric-label">Vencido<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v4m0 4h.01" /></svg></div><strong class="metric-value" id="invoiceOverdueValue">0.00Kz</strong><p class="metric-note" id="invoiceOverdueCount">0 facturas vencidas</p></article>
+          </section>
+
+          <section class="panel invoice-client-details" aria-labelledby="invoiceClientDetailsTitle">
+            <div class="invoice-client-details-heading">
+              <div>
+                <h2 id="invoiceClientDetailsTitle">Clientes nas facturas</h2>
+                <p>Dados dos clientes extraídos das facturas da empresa.</p>
+              </div>
+              <span class="count-badge" id="invoiceClientDetailsCount">0</span>
+            </div>
+            <div class="invoice-client-details-grid" id="invoiceClientDetails"></div>
           </section>
 
           <section class="panel invoices-panel invoices-page-table" id="invoices">
-            <div class="invoices-heading"><div><h2>Todas as Facturas <span class="count-badge">151</span></h2></div></div>
+            <div class="invoices-heading"><div><h2>Todas as Facturas <span class="count-badge" id="invoiceCountBadge">0</span></h2></div></div>
             <div class="invoice-toolbar">
               <div class="invoice-tabs" role="tablist" aria-label="Filtrar facturas">
                 <button class="tab-button is-active" type="button" data-status="all" role="tab" aria-selected="true">Todas as Facturas</button>
@@ -177,13 +188,13 @@
             </div>
             <div class="table-footer">
               <span id="tableCount">Mostrando 13 de 151 facturas</span>
-              <div><button id="previousPage" type="button" disabled>Anterior</button><span>Pagina 1 of 16</span><button id="nextPage" type="button">Próximo</button></div>
+              <div><button id="previousPage" type="button" disabled>Anterior</button><span id="invoicePageSummary">Pagina 1 of 1</span><button id="nextPage" type="button" disabled>Próximo</button></div>
             </div>
           </section>
 
           <aside class="invoice-reminder">
             <span class="reminder-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></span>
-            <span class="reminder-copy"><strong>Mantenha seu fluxo de caixa em movimento</strong><small>6 facturas em atraso totalizam 8,240.00 Kz. Envie uma notificação para ajudar os clientes a manter os pagamentos em ordem.</small></span>
+            <span class="reminder-copy"><strong>Mantenha seu fluxo de caixa em movimento</strong><small id="invoiceReminderText">0 facturas em atraso totalizam 0.00 Kz. Envie uma notificação para ajudar os clientes a manter os pagamentos em ordem.</small></span>
             <button class="button button-secondary" id="sendReminders" type="button">Enviar as Notificações</button>
           </aside>
           <p class="page-toast" id="pageToast" role="status" aria-live="polite"></p>

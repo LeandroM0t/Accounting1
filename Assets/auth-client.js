@@ -37,17 +37,24 @@
       }],
     }],
     ["/clients", {
-      data: [{
-        id: 1,
-        name: "Cliente de demonstração",
-        email: "cliente@example.invalid",
-        phone: null,
-        taxNumber: "111111111",
-        type: "Empresa",
-        status: "Activo",
-        city: "Luanda",
-        address: null,
-      }],
+      data: [
+        { id: 1, name: "Cliente de demonstração A", email: "cliente.a@example.invalid", phone: null, taxNumber: "111111111", type: "Empresa", status: "Activo", city: "Luanda", address: null },
+        { id: 2, name: "Cliente de demonstração B", email: "cliente.b@example.invalid", phone: null, taxNumber: "111111112", type: "Empresa", status: "Activo", city: "Luanda", address: null },
+        { id: 3, name: "Cliente de demonstração C", email: "cliente.c@example.invalid", phone: null, taxNumber: "111111113", type: "Empresa", status: "Activo", city: "Luanda", address: null },
+        { id: 4, name: "Cliente de demonstração D", email: "cliente.d@example.invalid", phone: null, taxNumber: "111111114", type: "Empresa", status: "Activo", city: "Luanda", address: null },
+        { id: 5, name: "Cliente de demonstração E", email: "cliente.e@example.invalid", phone: null, taxNumber: "111111115", type: "Empresa", status: "Activo", city: "Luanda", address: null },
+        { id: 6, name: "Cliente de demonstração F", email: "cliente.f@example.invalid", phone: null, taxNumber: "111111116", type: "Empresa", status: "Activo", city: "Luanda", address: null },
+      ],
+    }],
+    ["/invoices", {
+      data: [
+        { id: 1048, invoiceNumber: "INV-2026-1048", companyId: 1, companyName: "Empresa de demonstração", clientId: 1, clientName: "Cliente de demonstração A", clientEmail: "cliente.a@example.invalid", issueDate: "2026-12-01", dueDate: "2026-12-31", status: "Pendente", currency: "Kz", subtotal: 4800, taxRate: 0, discount: 0, total: 4800, createdAt: "2026-12-01T09:00:00Z", items: [] },
+        { id: 1047, invoiceNumber: "INV-2026-1047", companyId: 1, companyName: "Empresa de demonstração", clientId: 2, clientName: "Cliente de demonstração B", clientEmail: "cliente.b@example.invalid", issueDate: "2026-12-02", dueDate: "2026-12-08", status: "Pago", currency: "Kz", subtotal: 12500, taxRate: 0, discount: 0, total: 12500, createdAt: "2026-12-02T09:00:00Z", items: [] },
+        { id: 1046, invoiceNumber: "INV-2026-1046", companyId: 1, companyName: "Empresa de demonstração", clientId: 3, clientName: "Cliente de demonstração C", clientEmail: "cliente.c@example.invalid", issueDate: "2026-12-03", dueDate: "2026-12-02", status: "Vencido", currency: "Kz", subtotal: 3240, taxRate: 0, discount: 0, total: 3240, createdAt: "2026-12-03T09:00:00Z", items: [] },
+        { id: 1045, invoiceNumber: "INV-2026-1045", companyId: 1, companyName: "Empresa de demonstração", clientId: 4, clientName: "Cliente de demonstração D", clientEmail: "cliente.d@example.invalid", issueDate: "2026-12-04", dueDate: "2026-12-10", status: "Pago", currency: "Kz", subtotal: 6750, taxRate: 0, discount: 0, total: 6750, createdAt: "2026-12-04T09:00:00Z", items: [] },
+        { id: 1044, invoiceNumber: "INV-2026-1044", companyId: 1, companyName: "Empresa de demonstração", clientId: 5, clientName: "Cliente de demonstração E", clientEmail: "cliente.e@example.invalid", issueDate: "2026-12-05", dueDate: "2026-12-31", status: "Rascunho", currency: "Kz", subtotal: 2400, taxRate: 0, discount: 0, total: 2400, createdAt: "2026-12-05T09:00:00Z", items: [] },
+        { id: 1043, invoiceNumber: "INV-2026-1043", companyId: 1, companyName: "Empresa de demonstração", clientId: 6, clientName: "Cliente de demonstração F", clientEmail: "cliente.f@example.invalid", issueDate: "2026-12-06", dueDate: "2026-12-22", status: "Pendente", currency: "Kz", subtotal: 5800, taxRate: 0, discount: 0, total: 5800, createdAt: "2026-12-06T09:00:00Z", items: [] },
+      ],
     }],
     ["/profiles", {
       data: [{
@@ -242,6 +249,11 @@
       nextCursor: null,
     }],
   ]);
+
+  window.finoraDemoData = {
+    clients: demoReadResponses.get("/clients")?.data || [],
+    invoices: demoReadResponses.get("/invoices")?.data || [],
+  };
 
   async function request(path, options = {}) {
     const method = (options.method || "GET").toUpperCase();

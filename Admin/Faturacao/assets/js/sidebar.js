@@ -186,7 +186,7 @@ if (sidebar && dashboardShell) {
             <div class="nav-group-heading">
               <a class="nav-link" data-page="relatorios" href="relatorios.html">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7" /></svg>
-                Relatórios <small class="nav-caption">Em breve</small>
+                Relatórios
               </a>
               <button class="nav-group-toggle" id="reportsMenuToggle" type="button" aria-label="Abrir submenu de relatórios" aria-expanded="false" aria-controls="reportsSubmenu">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>

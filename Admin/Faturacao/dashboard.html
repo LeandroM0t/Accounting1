@@ -16,14 +16,14 @@
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="assets/dashboard.css" />
-    <link rel="stylesheet" href="../../Assets/app-controls.css" />
-    <script src="../../Assets/auth-client.js" defer></script>
+    <link rel="stylesheet" href="assets/dashboard.css?v=7" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css?v=8" />
+    <script src="../../Assets/auth-client.js?v=13" defer></script>
     <script src="assets/js/auth-guard.js" defer></script>
     <script src="../../Assets/app-controls.js" defer></script>
     <script src="assets/js/sidebar.js" defer></script>
-    <script src="assets/js/invoice-viewer.js" defer></script>
-    <script src="assets/js/dashboard.js" defer></script>
+    <script src="assets/js/invoice-viewer.js?v=7" defer></script>
+    <script src="assets/js/dashboard.js?v=14" defer></script>
   </head>
   <body>
     <div class="dashboard-shell">
@@ -449,19 +449,19 @@
                 </button>
               </div>
               <div class="collection-rate">
-                75.0% <span>da receita arrecadada</span>
+                <span id="collectionRate">0.0%</span> <span>da receita arrecadada</span>
               </div>
-              <div class="progress-track"><span></span></div>
+              <div class="progress-track"><span id="collectionProgress"></span></div>
               <div class="collection-legend">
                 <span
                   ><i class="dot-collected"></i>Coletado
-                  <strong>$96,320</strong></span
+                  <strong id="collectionPaidValue">0.00Kz</strong></span
                 ><span
                   ><i class="dot-unpaid"></i>Não vencido
-                  <strong>$23,890</strong></span
+                  <strong id="collectionPendingValue">0.00Kz</strong></span
                 ><span
                   ><i class="dot-overdue"></i>Vencido
-                  <strong>$8,240</strong></span
+                  <strong id="collectionOverdueValue">0.00Kz</strong></span
                 >
               </div>
               <a class="collection-action" href="#invoices"
@@ -473,7 +473,7 @@
           <section class="panel invoices-panel" id="invoices">
             <div class="invoices-heading">
               <div>
-                <h2>Facturas recentes <span class="count-badge">148</span></h2>
+                <h2>Facturas recentes <span class="count-badge" id="dashboardInvoiceCount">6</span></h2>
               </div>
               <a href="facturas.html">Ver todas as facturas <span>↗</span></a>
             </div>

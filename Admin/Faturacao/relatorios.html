@@ -13,7 +13,8 @@
     <script src="../../Assets/auth-client.js" defer></script>
     <script src="assets/js/auth-guard.js" defer></script>
     <script src="../../Assets/app-controls.js" defer></script>
-    <script src="assets/js/sidebar.js" defer></script>
+    <script src="assets/js/sidebar.js?v=11" defer></script>
+    <script src="assets/js/relatorios.js?v=11" defer></script>
   </head>
   <body>
     <div class="dashboard-shell">
@@ -26,7 +27,36 @@
           <div class="breadcrumbs"><a href="dashboard.html">Faturação</a><span class="crumb-separator">›</span><strong>Relatórios</strong></div>
         </header>
         <main class="page-content">
-          <section class="page-heading"><div><div class="page-title-line"><h1>Relatórios</h1><span class="coming-soon-badge">Em breve</span></div><p>Consulte indicadores e relatórios da sua faturação.</p></div></section>
+          <section class="page-heading">
+            <div>
+              <h1>Relatórios</h1>
+              <p>Acompanhe todas as ações e alterações realizadas pelos utilizadores da empresa.</p>
+            </div>
+          </section>
+          <section class="panel report-panel" aria-labelledby="reportTableTitle">
+            <div class="report-heading">
+              <div>
+                <h2 id="reportTableTitle">Actividade dos utilizadores</h2>
+                <p>Nome do utilizador, ação realizada e hora da alteração.</p>
+              </div>
+              <span class="count-badge" id="reportCount">0</span>
+            </div>
+            <div class="report-toolbar">
+              <label class="history-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+                <input id="reportSearch" type="search" placeholder="Pesquisar utilizador ou ação" aria-label="Pesquisar relatório de actividade" />
+              </label>
+            </div>
+            <p class="report-status" id="reportStatus" role="status">A carregar relatório…</p>
+            <div class="table-scroll">
+              <table class="report-table">
+                <thead><tr><th>Nome</th><th>Ação</th><th>Hora</th></tr></thead>
+                <tbody id="reportRows"></tbody>
+              </table>
+            </div>
+            <p class="report-empty" id="reportEmpty" hidden>Ainda não existem ações registadas.</p>
+            <button class="button button-secondary report-load-more" id="reportLoadMore" type="button" hidden>Carregar mais</button>
+          </section>
         </main>
       </div>
     </div>

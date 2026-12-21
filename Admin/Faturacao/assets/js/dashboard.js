@@ -45,7 +45,8 @@ function filterInvoices() {
         if (isVisible) visibleCount += 1;
     });
 
-    tableCount.textContent = `Mostrando ${visibleCount} de 148 facturas`;
+    tableCount.textContent =
+        `Mostrando ${visibleCount} de ${invoiceRows.querySelectorAll("tr").length} facturas`;
 }
 
 function updateCustomerMetrics() {
@@ -64,6 +65,68 @@ function updateCustomerMetrics() {
     document.getElementById("crmPendingCount").textContent = String(counts.Pendente);
     document.getElementById("crmOverdueCount").textContent = String(counts.Vencido);
     document.getElementById("crmPaidCount").textContent = String(counts.Pago);
+    document.getElementById("dashboardInvoiceCount").textContent =
+        String(invoiceRows.querySelectorAll("tr").length);
+}
+
+function updateCollectionMetrics(invoices) {
+    const totals = { Pago: 0, Pendente: 0, Vencido: 0 };
+    invoices.forEach(function (invoice) {
+        if (Object.prototype.hasOwnProperty.call(totals, invoice.status)) {
+            totals[invoice.status] += Number(invoice.total) || 0;
+        }
+    });
+    const total = invoices.reduce(
+        (sum, invoice) => sum + (Number(invoice.total) || 0),
+        0
+    );
+    const collectionRate = total > 0 ? totals.Pago / total * 100 : 0;
+    const formatAmount = (amount) => amount.toLocaleString(
+        document.documentElement.lang || "pt-AO",
+        { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+    );
+
+    document.getElementById("collectionRate").textContent =
+        `${collectionRate.toFixed(1)}%`;
+    document.getElementById("collectionProgress").style.width =
+        `${collectionRate}%`;
+    document.getElementById("collectionPaidValue").textContent =
+        `${formatAmount(totals.Pago)}Kz`;
+    document.getElementById("collectionPendingValue").textContent =
+        `${formatAmount(totals.Pendente)}Kz`;
+    document.getElementById("collectionOverdueValue").textContent =
+        `${formatAmount(totals.Vencido)}Kz`;
+}
+
+async function loadDatabaseMetrics() {
+    try {
+        const [clientsResponse, invoicesResponse] = await Promise.all([
+            window.finoraApi.request("/clients"),
+            window.finoraApi.request("/invoices")
+        ]);
+        const clients = clientsResponse.data?.length
+            ? clientsResponse.data
+            : window.finoraDemoData?.clients || [];
+        const invoices = invoicesResponse.data?.length
+            ? invoicesResponse.data
+            : window.finoraDemoData?.invoices || [];
+        const counts = { Pendente: 0, Vencido: 0, Pago: 0 };
+        invoices.forEach(function (invoice) {
+            if (Object.prototype.hasOwnProperty.call(counts, invoice.status)) {
+                counts[invoice.status] += 1;
+            }
+        });
+
+        document.getElementById("crmClientsCount").textContent = String(clients.length);
+        document.getElementById("crmPendingCount").textContent = String(counts.Pendente);
+        document.getElementById("crmOverdueCount").textContent = String(counts.Vencido);
+        document.getElementById("crmPaidCount").textContent = String(counts.Pago);
+        updateCollectionMetrics(invoices);
+        activeDateRange = null;
+        filterInvoices();
+    } catch (error) {
+        if (error.status !== 401) showToast(error.message);
+    }
 }
 
 document.addEventListener("finora:daterangechange", function (event) {
@@ -361,6 +424,9 @@ invoiceForm.addEventListener("submit", function (event) {
     );
     invoiceRows.prepend(row);
     updateCustomerMetrics();
+    window.finoraAuth.ready.then(loadDatabaseMetrics).catch(function (error) {
+        showToast(error.message);
+    });
     invoiceDialog.close();
     filterInvoices();
     const emailNotice = invoiceForm.querySelector('[name="sendEmail"]').checked
@@ -370,6 +436,9 @@ invoiceForm.addEventListener("submit", function (event) {
 });
 
 updateCustomerMetrics();
+window.finoraAuth.ready.then(loadDatabaseMetrics).catch(function (error) {
+    showToast(error.message);
+});
 
 document.getElementById("filterButton").addEventListener("click", function () {
     showToast("Use as separadores de estado ou a pesquisa para filtrar facturas.");

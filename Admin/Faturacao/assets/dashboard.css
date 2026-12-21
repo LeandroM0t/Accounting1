@@ -2781,6 +2781,7 @@ input:focus-visible {
   stroke: #bcc9f8;
   stroke-dasharray: 4 4;
   stroke-width: 1.5;
+  animation: previous-chart-draw 4.2s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
 }
 
 .current-area {
@@ -2792,6 +2793,17 @@ input:focus-visible {
   stroke: var(--blue);
   stroke-linecap: round;
   stroke-width: 2.4;
+}
+
+@keyframes previous-chart-draw {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 24;
+  }
+  100% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
 }
 
 .chart-x-labels {
@@ -3550,6 +3562,110 @@ td a:hover {
 
 .invoices-page-table {
   margin-top: 14px;
+}
+
+.invoice-client-details {
+  margin-top: 14px;
+  padding: 18px 20px 20px;
+}
+
+.invoice-client-details-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.invoice-client-details-heading h2 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.invoice-client-details-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.invoice-client-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.invoice-client-detail-card {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(73, 104, 213, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.invoice-client-detail-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  grid-row: 1 / span 2;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(73, 104, 213, 0.1);
+  color: var(--blue);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.invoice-client-detail-copy,
+.invoice-client-detail-summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.invoice-client-detail-copy {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.invoice-client-detail-copy strong,
+.invoice-client-detail-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invoice-client-detail-copy strong {
+  font-size: 10px;
+}
+
+.invoice-client-detail-copy small {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.invoice-client-detail-summary {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.invoice-client-detail-summary strong {
+  color: #344054;
+  font-size: 9px;
+}
+
+.invoice-client-details-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
 }
 
 .invoices-page-table .invoice-toolbar {
@@ -4438,9 +4554,16 @@ body {
 }
 
 .sidebar {
-  border-right-color: rgba(255, 255, 255, 0.12);
-  background: linear-gradient(165deg, rgba(11, 45, 82, 0.97), rgba(7, 31, 59, 0.98));
-  box-shadow: 12px 0 34px rgba(11, 45, 82, 0.08);
+  border-right-color: rgba(255, 255, 255, 0.24);
+  background:
+    radial-gradient(circle at 20% 0%, rgba(145, 177, 255, 0.18), transparent 38%),
+    linear-gradient(165deg, rgba(11, 45, 82, 0.82), rgba(7, 31, 59, 0.92));
+  box-shadow:
+    12px 0 34px rgba(11, 45, 82, 0.14),
+    inset -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 1px rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  backdrop-filter: blur(24px) saturate(135%);
 }
 
 .company-switcher,
@@ -4753,6 +4876,15 @@ body {
   .button {
     transition: none;
   }
+
+  .previous-line,
+  .current-area,
+  .current-line {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 .invoice-form-dialog .dialog-heading,
@@ -4845,6 +4977,78 @@ body {
 .invoice-pdf-dialog .dialog-close:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
+}
+
+.report-panel {
+  padding: 18px 20px 20px;
+}
+
+.report-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.report-heading h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.report-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.report-toolbar {
+  margin: 18px 0 12px;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.report-table th,
+.report-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.report-table th {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.report-table td {
+  font-size: 10px;
+}
+
+.report-table td strong {
+  font-size: 10px;
+}
+
+.report-table time {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.report-status,
+.report-empty {
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.report-load-more {
+  display: block;
+  margin: 18px auto 0;
 }
 
 @media (max-width: 620px) {

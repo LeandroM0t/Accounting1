@@ -61,6 +61,115 @@ function formatInvoiceAmount(amount) {
     });
 }
 
+function updateInvoiceClientDetails(invoices) {
+    const clientDetails = document.getElementById("invoiceClientDetails");
+    const clientCount = document.getElementById("invoiceClientDetailsCount");
+    const clients = new Map();
+
+    invoices.forEach(function (invoice) {
+        const key = String(invoice.clientId ?? invoice.clientEmail ?? invoice.clientName);
+        const current = clients.get(key) || {
+            name: invoice.clientName || "Cliente",
+            email: invoice.clientEmail || "",
+            invoiceCount: 0,
+            total: 0
+        };
+        current.invoiceCount += 1;
+        current.total += Number(invoice.total) || 0;
+        clients.set(key, current);
+    });
+
+    clientCount.textContent = String(clients.size);
+    clientDetails.replaceChildren();
+
+    if (!clients.size) {
+        const empty = document.createElement("p");
+        empty.className = "invoice-client-details-empty";
+        empty.textContent = "Não existem clientes associados às facturas.";
+        clientDetails.append(empty);
+        return;
+    }
+
+    clients.forEach(function (client) {
+        const card = document.createElement("article");
+        card.className = "invoice-client-detail-card";
+
+        const avatar = document.createElement("span");
+        avatar.className = "invoice-client-detail-avatar";
+        const nameParts = client.name.split(/\s+/).filter(Boolean);
+        avatar.textContent = (nameParts.length > 1
+            ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`
+            : nameParts[0]?.slice(0, 2) || "")
+            .toLocaleUpperCase();
+
+        const copy = document.createElement("div");
+        copy.className = "invoice-client-detail-copy";
+        const name = document.createElement("strong");
+        name.textContent = client.name;
+        const email = document.createElement("small");
+        email.textContent = client.email || "E-mail não indicado";
+        copy.append(name, email);
+
+        const summary = document.createElement("div");
+        summary.className = "invoice-client-detail-summary";
+        const count = document.createElement("span");
+        count.textContent = `${client.invoiceCount} factura${client.invoiceCount === 1 ? "" : "s"}`;
+        const total = document.createElement("strong");
+        total.textContent = `${formatInvoiceAmount(client.total)}Kz`;
+        summary.append(count, total);
+
+        card.append(avatar, copy, summary);
+        clientDetails.append(card);
+    });
+}
+
+function updateInvoiceMetrics(invoices) {
+    const totals = {
+        all: 0,
+        Pago: 0,
+        Pendente: 0,
+        Vencido: 0
+    };
+    const counts = {
+        all: invoices.length,
+        Pago: 0,
+        Pendente: 0,
+        Vencido: 0
+    };
+
+    invoices.forEach(function (invoice) {
+        const amount = Number(invoice.total) || 0;
+        totals.all += amount;
+        if (Object.prototype.hasOwnProperty.call(totals, invoice.status)) {
+            totals[invoice.status] += amount;
+            counts[invoice.status] += 1;
+        }
+
+    });
+
+    document.getElementById("invoiceTotalValue").textContent =
+        `${formatInvoiceAmount(totals.all)}Kz`;
+    document.getElementById("invoiceCollectedValue").textContent =
+        `${formatInvoiceAmount(totals.Pago)}Kz`;
+    document.getElementById("invoicePendingValue").textContent =
+        `${formatInvoiceAmount(totals.Pendente)}Kz`;
+    document.getElementById("invoiceOverdueValue").textContent =
+        `${formatInvoiceAmount(totals.Vencido)}Kz`;
+    document.getElementById("invoiceTotalCount").textContent =
+        `${counts.all} factura${counts.all === 1 ? "" : "s"}`;
+    document.getElementById("invoiceCollectedCount").textContent =
+        `${counts.Pago} factura${counts.Pago === 1 ? "" : "s"} paga${counts.Pago === 1 ? "" : "s"}`;
+    document.getElementById("invoicePendingCount").textContent =
+        `${counts.Pendente} factura${counts.Pendente === 1 ? "" : "s"} aguardando pagamento`;
+    document.getElementById("invoiceOverdueCount").textContent =
+        `${counts.Vencido} factura${counts.Vencido === 1 ? "" : "s"} vencida${counts.Vencido === 1 ? "" : "s"}`;
+    document.getElementById("invoiceCountBadge").textContent = String(counts.all);
+    document.getElementById("invoiceReminderText").textContent =
+        `${counts.Vencido} factura${counts.Vencido === 1 ? "" : "s"} em atraso totalizam ${formatInvoiceAmount(totals.Vencido)} Kz. Envie uma notificação para ajudar os clientes a manter os pagamentos em ordem.`;
+    document.getElementById("invoicePageSummary").textContent =
+        counts.all > 0 ? "Pagina 1 of 1" : "Pagina 0 of 0";
+}
+
 function createInvoiceRow(invoice) {
     const row = document.createElement("tr");
     row.dataset.status = invoice.status;
@@ -137,9 +246,14 @@ function createInvoiceRow(invoice) {
 
 async function loadInvoices() {
     const response = await window.finoraApi.request("/invoices");
-    const invoices = response.data;
+    const invoices = response.data?.length
+        ? response.data
+        : window.finoraDemoData?.invoices || [];
     invoiceRows.replaceChildren(...invoices.map(createInvoiceRow));
     totalInvoiceCount = invoices.length;
+    updateInvoiceMetrics(invoices);
+    updateInvoiceClientDetails(invoices);
+    activeDateRange = null;
     filterInvoices();
 }
 

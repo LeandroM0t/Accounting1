@@ -47,6 +47,75 @@
         document.getElementById("clientCount").textContent = String(clients.length);
     }
 
+    function formatAmount(amount) {
+        return amount.toLocaleString(document.documentElement.lang || "pt-AO", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function updateInvoiceDetails(invoices) {
+        const detailsGrid = document.getElementById("clientInvoiceDetails");
+        const detailsCount = document.getElementById("clientInvoiceDetailsCount");
+        const detailMap = new Map();
+
+        invoices.forEach(function (invoice) {
+            const key = String(invoice.clientId ?? invoice.clientEmail ?? invoice.clientName);
+            const current = detailMap.get(key) || {
+                name: invoice.clientName || "Cliente",
+                email: invoice.clientEmail || "",
+                invoiceCount: 0,
+                total: 0
+            };
+            current.invoiceCount += 1;
+            current.total += Number(invoice.total) || 0;
+            detailMap.set(key, current);
+        });
+
+        detailsCount.textContent = String(detailMap.size);
+        detailsGrid.replaceChildren();
+
+        if (!detailMap.size) {
+            const empty = document.createElement("p");
+            empty.className = "invoice-client-details-empty";
+            empty.textContent = "Não existem detalhes de facturas para os clientes.";
+            detailsGrid.append(empty);
+            return;
+        }
+
+        detailMap.forEach(function (detail) {
+            const card = document.createElement("article");
+            card.className = "invoice-client-detail-card";
+
+            const avatar = document.createElement("span");
+            avatar.className = "invoice-client-detail-avatar";
+            const nameParts = detail.name.split(/\s+/).filter(Boolean);
+            avatar.textContent = (nameParts.length > 1
+                ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`
+                : nameParts[0]?.slice(0, 2) || "")
+                .toLocaleUpperCase();
+
+            const copy = document.createElement("div");
+            copy.className = "invoice-client-detail-copy";
+            const name = document.createElement("strong");
+            name.textContent = detail.name;
+            const email = document.createElement("small");
+            email.textContent = detail.email || "E-mail não indicado";
+            copy.append(name, email);
+
+            const summary = document.createElement("div");
+            summary.className = "invoice-client-detail-summary";
+            const count = document.createElement("span");
+            count.textContent = `${detail.invoiceCount} factura${detail.invoiceCount === 1 ? "" : "s"}`;
+            const total = document.createElement("strong");
+            total.textContent = `${formatAmount(detail.total)}Kz`;
+            summary.append(count, total);
+
+            card.append(avatar, copy, summary);
+            detailsGrid.append(card);
+        });
+    }
+
     function createClientRow(client) {
         const row = document.createElement("tr");
         const clientCell = document.createElement("td");
@@ -130,12 +199,21 @@
     }
 
     async function loadClients() {
-        const response = await window.finoraApi.request("/clients");
-        if (!Array.isArray(response.data)) {
+        const [clientsResponse, invoicesResponse] = await Promise.all([
+            window.finoraApi.request("/clients"),
+            window.finoraApi.request("/invoices")
+        ]);
+        if (!Array.isArray(clientsResponse.data)) {
             throw new Error("A resposta do servidor não contém uma lista de clientes válida.");
         }
-        clients = response.data;
+        clients = clientsResponse.data.length
+            ? clientsResponse.data
+            : window.finoraDemoData?.clients || [];
+        const invoices = Array.isArray(invoicesResponse.data) && invoicesResponse.data.length
+            ? invoicesResponse.data
+            : window.finoraDemoData?.invoices || [];
         updateMetrics();
+        updateInvoiceDetails(invoices);
         renderClients();
     }
 

@@ -25,11 +25,11 @@
     <!-- EXISTING APP CONTROLS -->
     <link rel="stylesheet" href="../../Assets/app-controls.css">
 
-    <script src="../../Assets/auth-client.js" defer></script>
+    <script src="../../Assets/auth-client.js?v=18" defer></script>
     <script src="assets/js/auth-guard.js" defer></script>
     <script src="../../Assets/app-controls.js" defer></script>
     <script src="assets/js/sidebar.js" defer></script>
-    <script src="assets/js/clientes.js" defer></script>
+    <script src="assets/js/clientes.js?v=18" defer></script>
 </head>
 
 <body>
@@ -502,6 +502,18 @@
 
                 </article>
 
+            </section>
+
+            <!-- CLIENT INVOICE DETAILS -->
+            <section class="panel invoice-client-details" aria-labelledby="clientInvoiceDetailsTitle">
+                <div class="invoice-client-details-heading">
+                    <div>
+                        <h2 id="clientInvoiceDetailsTitle">Detalhes dos clientes</h2>
+                        <p>Informação dos clientes extraída das facturas da empresa.</p>
+                    </div>
+                    <span class="count-badge" id="clientInvoiceDetailsCount">0</span>
+                </div>
+                <div class="invoice-client-details-grid" id="clientInvoiceDetails"></div>
             </section>
 
 
