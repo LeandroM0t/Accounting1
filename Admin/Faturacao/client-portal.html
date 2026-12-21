@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-AO" class="auth-pending">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portal do cliente | Finora</title>
+    <link rel="icon" type="image/png" href="../../Login/assets/finora-logo.png" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css" />
+    <link rel="stylesheet" href="assets/dashboard.css" />
+    <script src="../../Assets/auth-client.js" defer></script>
+    <script src="assets/js/auth-guard.js" defer></script>
+    <script src="../../Assets/app-controls.js" defer></script>
+    <script src="assets/js/client-portal.js" defer></script>
+  </head>
+  <body>
+    <div class="client-portal-shell">
+      <header class="client-portal-header">
+        <a class="brand" href="../../Index.html" aria-label="Finora">
+          <img class="brand-symbol" src="../../Login/assets/finora-logo.png" alt="" />
+          <img class="brand-wordmark" src="../../Login/assets/finora-wordmark.png" alt="Finora" />
+        </a>
+        <div>
+          <span id="portalUserName"></span>
+          <button class="button button-secondary" id="portalSignOut" type="button">Terminar sessão</button>
+        </div>
+      </header>
+      <main class="page-content client-portal-content">
+        <section class="page-heading">
+          <div><h1 id="portalClientName">Área do cliente</h1><p id="portalContact"></p></div>
+        </section>
+        <p class="client-users-feedback" id="portalWorkspaceFeedback" role="status" aria-live="polite"></p>
+        <section class="client-user-overview" id="portalSummary" hidden aria-label="Resumo da conta">
+          <article class="panel client-user-metric"><span>Facturas disponíveis</span><strong id="portalInvoiceCount">0</strong></article>
+          <article class="panel client-user-metric"><span>Subscrições</span><strong id="portalSubscriptionCount">0</strong></article>
+          <article class="panel client-user-metric"><span>Pagamentos registados</span><strong id="portalPaymentCount">0</strong></article>
+        </section>
+        <section class="panel client-users-panel" id="portalClientSection" aria-labelledby="portalClientTitle" hidden>
+          <div class="client-users-toolbar"><h2 id="portalClientTitle">Dados do cliente</h2></div>
+          <form id="portalClientForm" class="portal-client-form" hidden>
+            <label for="portalClientEmail">E-mail</label><input id="portalClientEmail" name="email" type="email" maxlength="254" />
+            <label for="portalClientPhone">Telefone</label><input id="portalClientPhone" name="phone" maxlength="30" />
+            <label for="portalClientTaxNumber">NIF</label><input id="portalClientTaxNumber" name="taxNumber" maxlength="50" />
+            <label for="portalClientCity">Cidade</label><input id="portalClientCity" name="city" maxlength="100" />
+            <label for="portalClientAddress">Endereço</label><input id="portalClientAddress" name="address" maxlength="300" />
+            <div class="dialog-actions"><button class="button button-primary" type="submit">Guardar dados</button></div>
+          </form>
+          <dl class="client-user-detail-list" id="portalClientDetails"></dl>
+        </section>
+        <section class="panel client-users-panel" id="portalInvoicesSection" aria-labelledby="portalInvoicesTitle" hidden>
+          <div class="client-users-toolbar">
+            <h2 id="portalInvoicesTitle">As minhas facturas</h2>
+          </div>
+          <div class="table-scroll">
+            <table class="users-table">
+              <thead><tr><th>Factura</th><th>Emissão</th><th>Vencimento</th><th>Estado</th><th>Total</th></tr></thead>
+              <tbody id="portalInvoiceRows"></tbody>
+            </table>
+          </div>
+          <p class="client-users-feedback" id="portalFeedback" role="status" aria-live="polite"></p>
+        </section>
+        <section class="panel client-users-panel" id="portalSubscriptionsSection" aria-labelledby="portalSubscriptionsTitle" hidden>
+          <div class="client-users-toolbar"><h2 id="portalSubscriptionsTitle">As minhas subscrições</h2></div>
+          <div class="table-scroll"><table class="users-table">
+            <thead><tr><th>Subscrição</th><th>Estado</th><th>Periodicidade</th><th>Início</th><th>Próxima cobrança</th><th>Valor</th></tr></thead>
+            <tbody id="portalSubscriptionRows"></tbody>
+          </table></div>
+        </section>
+        <section class="panel client-users-panel" id="portalPaymentsSection" aria-labelledby="portalPaymentsTitle" hidden>
+          <div class="client-users-toolbar"><h2 id="portalPaymentsTitle">Os meus pagamentos</h2></div>
+          <div class="table-scroll"><table class="users-table">
+            <thead><tr><th>Data</th><th>Referência</th><th>Estado</th><th>Método</th><th>Valor</th></tr></thead>
+            <tbody id="portalPaymentRows"></tbody>
+          </table></div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

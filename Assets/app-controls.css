@@ -1,0 +1,823 @@
+.finora-controls {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+body {
+  cursor: default;
+}
+
+html.auth-pending body {
+  visibility: hidden;
+}
+
+html.auth-pending body::after {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  background: #f7f9fc;
+  content: "";
+  visibility: visible;
+}
+
+html.auth-pending body::before {
+  position: fixed;
+  z-index: 2001;
+  top: calc(50% - 17px);
+  left: calc(50% - 17px);
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(73, 104, 213, 0.2);
+  border-top-color: #4968d5;
+  border-radius: 50%;
+  animation: finora-page-spin 0.75s linear infinite;
+  content: "";
+  visibility: visible;
+}
+
+html[data-demo-unavailable="true"] body > :not(.auth-error) {
+  display: none !important;
+}
+
+.demo-mode-banner {
+  padding: 10px 24px;
+  background: #fff3cd;
+  color: #664d03;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+html[data-theme="dark"].auth-pending body::after {
+  background: #171b24;
+}
+
+.auth-error {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: #283548;
+  background: #f7f9fc;
+}
+
+.auth-error button {
+  width: fit-content;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: #0b2d52;
+  cursor: pointer;
+}
+
+a[href]:not([aria-disabled="true"]),
+button:not(:disabled):not([aria-disabled="true"]),
+input[type="button"]:not(:disabled),
+input[type="submit"]:not(:disabled),
+input[type="reset"]:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+input[type="range"]:not(:disabled),
+input[type="file"]:not(:disabled),
+input[type="date"]:not(:disabled),
+input[type="month"]:not(:disabled),
+input[type="time"]:not(:disabled),
+input[type="datetime-local"]:not(:disabled),
+select:not(:disabled),
+summary,
+label[for],
+label:has(input[type="checkbox"]),
+label:has(input[type="radio"]),
+label:has(input[type="date"]),
+[role="button"]:not([aria-disabled="true"]),
+[role="link"]:not([aria-disabled="true"]),
+[role="menuitem"]:not([aria-disabled="true"]),
+[role="menuitemradio"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+[role="checkbox"]:not([aria-disabled="true"]),
+[role="switch"]:not([aria-disabled="true"]),
+[role="option"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="date"]):not([type="month"]):not([type="time"]):not([type="datetime-local"]),
+textarea {
+  cursor: text;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: default;
+}
+
+.finora-floating-controls {
+  position: fixed;
+  z-index: 20;
+  top: 16px;
+  right: 20px;
+  padding: 6px 9px;
+  border: 1px solid #e6e9ef;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 22px rgba(21, 33, 54, 0.12);
+}
+
+.finora-control-anchor {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.finora-control-button {
+  position: relative;
+  display: grid;
+  width: 30px;
+  height: 32px;
+  flex: 0 0 30px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #566177;
+  cursor: pointer;
+}
+
+.finora-control-button:hover,
+.finora-control-button[aria-expanded="true"] {
+  background: #f0f3f8;
+}
+
+.finora-control-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.finora-bell.has-notifications {
+  color: #16835d;
+  animation: finora-notification-pulse 1.6s ease-in-out infinite;
+}
+
+.finora-notification-dot {
+  display: none;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #d33f49;
+}
+
+.finora-bell.has-notifications .finora-notification-dot {
+  display: block;
+}
+
+.notification-button.has-notification .notification-dot {
+  display: block;
+}
+
+@keyframes finora-notification-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 131, 93, 0);
+    transform: scale(1);
+  }
+
+  50% {
+    box-shadow: 0 0 0 5px rgba(22, 131, 93, 0.18);
+    transform: scale(1.06);
+  }
+}
+
+.finora-language-label {
+  display: flex;
+  align-items: center;
+}
+
+.finora-language {
+  max-width: 92px;
+  height: 30px;
+  padding: 0 20px 0 7px;
+  border: 1px solid #e6e9ef;
+  border-radius: 7px;
+  background: transparent;
+  color: #566177;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.finora-divider {
+  width: 1px;
+  height: 20px;
+  background: #e6e9ef;
+}
+
+.finora-user {
+  border-radius: 50%;
+  background: #edf1ff;
+  color: #4968d5;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.finora-popover {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(300px, calc(100vw - 28px));
+  padding: 14px;
+  border: 1px solid #e6e9ef;
+  border-radius: 11px;
+  background: #fff;
+  color: #263228;
+  box-shadow: 0 14px 36px rgba(21, 33, 54, 0.18);
+}
+
+.finora-popover[hidden] {
+  display: none;
+}
+
+.app-footer {
+  padding: 14px 30px 18px;
+  border-top: 1px solid #e6e9ef;
+  color: #788294;
+  font-size: 11px;
+  text-align: center;
+}
+
+.client-portal-shell .app-footer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px;
+}
+
+.page-transition-loader {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: rgba(247, 249, 252, 0.82);
+  color: #263228;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+  visibility: hidden;
+}
+
+.page-transition-loader.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+html[data-theme="dark"] .page-transition-loader {
+  background: rgba(23, 27, 36, 0.9);
+  color: #e7eaf0;
+}
+
+.page-transition-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(73, 104, 213, 0.2);
+  border-top-color: #4968d5;
+  border-radius: 50%;
+  animation: finora-page-spin 0.75s linear infinite;
+}
+
+.page-transition-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.finora-export-format {
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid #e6e9ef;
+  border-radius: 7px;
+  background: #fff;
+  color: #485368;
+  font-size: 10px;
+}
+
+.finora-export-format-label {
+  display: inline-flex;
+}
+
+.finora-date-picker {
+  position: relative;
+  display: inline-flex;
+}
+
+.finora-date-popover {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(320px, calc(100vw - 32px));
+  padding: 14px;
+  border: 1px solid #e2e6ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #263228;
+  box-shadow: 0 14px 36px rgba(21, 33, 54, 0.18);
+}
+
+.finora-date-popover[hidden] {
+  display: none;
+}
+
+.finora-date-current,
+.finora-date-range-summary {
+  margin: 0;
+  font-size: 11px;
+}
+
+.finora-date-current {
+  color: #788294;
+}
+
+.finora-date-range-summary {
+  margin-top: 5px;
+  font-weight: 700;
+}
+
+.finora-date-fields {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.finora-date-fields label {
+  display: grid;
+  gap: 5px;
+  color: #626d7f;
+  font-size: 10px;
+}
+
+.finora-date-fields input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid #e2e6ee;
+  border-radius: 6px;
+  background: #fff;
+  color: #263228;
+  font: inherit;
+}
+
+.finora-date-error {
+  min-height: 16px;
+  margin: 7px 0 0;
+  color: #b42332;
+  font-size: 10px;
+}
+
+.finora-date-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.metric-grid .metric-card,
+.analytics-grid > .revenue-panel,
+.analytics-grid > .collection-panel {
+  box-shadow: 0 2px 6px rgba(21, 33, 54, 0.04);
+  transform: translateY(0);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+@media (hover: hover) {
+  .metric-grid .metric-card:hover,
+  .metric-grid .metric-card:focus-within,
+  .analytics-grid > .revenue-panel:hover,
+  .analytics-grid > .revenue-panel:focus-within,
+  .analytics-grid > .collection-panel:hover,
+  .analytics-grid > .collection-panel:focus-within {
+    z-index: 1;
+    border-color: #cbd4e4;
+    box-shadow: 0 12px 26px rgba(21, 33, 54, 0.14);
+    transform: translateY(-4px) scale(1.012);
+  }
+}
+
+.revenue-panel .current-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: finora-chart-line 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.revenue-panel .current-area {
+  opacity: 0;
+  animation: finora-chart-area 0.55s ease 0.55s forwards;
+}
+
+.collection-panel .progress-track > span {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: finora-collection-progress 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+}
+
+@keyframes finora-chart-line {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes finora-chart-area {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes finora-collection-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes finora-page-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.finora-popover h2 {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.finora-empty {
+  margin: 0;
+  padding: 12px 4px;
+  color: #788294;
+  font-size: 11px;
+}
+
+.finora-notification-list {
+  display: grid;
+  max-height: 300px;
+  gap: 5px;
+  overflow: auto;
+}
+
+.finora-notification-item,
+.finora-menu-action {
+  display: block;
+  padding: 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.finora-notification-item:hover,
+.finora-menu-action:hover {
+  background: #f5f7fc;
+  text-decoration: none;
+}
+
+.finora-notifications-link {
+  display: block;
+  margin-top: 8px;
+  padding: 10px 4px 2px;
+  border-top: 1px solid #e6e9ef;
+  color: #3453bd;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.finora-notifications-link:hover {
+  text-decoration: underline;
+}
+
+.finora-user-heading {
+  display: grid;
+  gap: 4px;
+}
+
+.finora-user-heading strong {
+  font-size: 12px;
+}
+
+.finora-user-heading span {
+  color: #788294;
+  font-size: 10px;
+}
+
+.finora-user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-bottom: 1px solid #e6e9ef;
+  border-radius: 7px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.finora-user-card:hover {
+  background: #f5f7fc;
+}
+
+.finora-user-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf1ff;
+  color: #4968d5;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.finora-user-card-action {
+  margin-left: auto;
+  color: #788294;
+  font-size: 20px;
+}
+
+.finora-logout {
+  color: #a13d44;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] body {
+  background-color: #171b24;
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .auth-error {
+  color: #e7eaf0;
+  background: #171b24;
+}
+
+html[data-theme="dark"] .finora-floating-controls,
+html[data-theme="dark"] .finora-popover {
+  border-color: #353c4a;
+  background: #222834;
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .finora-control-button {
+  color: #c4cce0;
+}
+
+html[data-theme="dark"] .finora-control-button:hover,
+html[data-theme="dark"] .finora-control-button[aria-expanded="true"],
+html[data-theme="dark"] .finora-notification-item:hover,
+html[data-theme="dark"] .finora-menu-action:hover {
+  background: #303848;
+}
+
+html[data-theme="dark"] .finora-user {
+  background: #354166;
+  color: #d4dcff;
+}
+
+html[data-theme="dark"] .finora-user-card:hover {
+  background: #303848;
+}
+
+html[data-theme="dark"] .finora-user-avatar {
+  background: #354166;
+  color: #d4dcff;
+}
+
+html[data-theme="dark"] .finora-language {
+  border-color: #424a59;
+  background: #222834;
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .finora-divider,
+html[data-theme="dark"] .finora-user-heading,
+html[data-theme="dark"] .finora-user-card,
+html[data-theme="dark"] .app-footer {
+  border-color: #353c4a;
+}
+
+html[data-theme="dark"] .finora-divider {
+  background: #353c4a;
+}
+
+html[data-theme="dark"] .finora-empty,
+html[data-theme="dark"] .finora-user-heading span,
+html[data-theme="dark"] .finora-user-card-action,
+html[data-theme="dark"] .app-footer {
+  color: #aab3c3;
+}
+
+html[data-theme="dark"] .topbar {
+  border-color: #353c4a;
+  background: rgba(31, 37, 49, 0.96);
+}
+
+html[data-theme="dark"] .dashboard-main,
+html[data-theme="dark"] .page-content {
+  background-color: #171b24;
+}
+
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .metric-card,
+html[data-theme="dark"] .invoice-dialog,
+html[data-theme="dark"] .invoice-dialog form,
+html[data-theme="dark"] .workflow-card,
+html[data-theme="dark"] .role-card,
+html[data-theme="dark"] .users-panel,
+html[data-theme="dark"] .management-side-panel,
+html[data-theme="dark"] .invoice-summary,
+html[data-theme="dark"] .table-wrap {
+  border-color: #353c4a;
+  background-color: #222834;
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .global-search,
+html[data-theme="dark"] .table-search,
+html[data-theme="dark"] input:not([type="checkbox"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  border-color: #424a59;
+  background-color: #1c222d;
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #aab3c3;
+}
+
+html[data-theme="dark"] table th,
+html[data-theme="dark"] table td,
+html[data-theme="dark"] .invoice-items-section,
+html[data-theme="dark"] .invoice-totals,
+html[data-theme="dark"] .user-profile,
+html[data-theme="dark"] .company-dropdown-divider {
+  border-color: #353c4a;
+}
+
+html[data-theme="dark"] .company-dropdown,
+html[data-theme="dark"] .settings-submenu,
+html[data-theme="dark"] .company-switcher,
+html[data-theme="dark"] .company-option {
+  border-color: #353c4a;
+  background-color: #222834;
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .company-monogram {
+  background: #303848;
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .profile-dialog .profile-permissions,
+html[data-theme="dark"] .permission-section {
+  border-color: #424a59;
+  background-color: #222834;
+}
+
+html[data-theme="dark"] .permissions-toolbar > p,
+html[data-theme="dark"] .permission-category > h4 {
+  color: #aab3c3;
+}
+
+html[data-theme="dark"] .permission-select-all,
+html[data-theme="dark"] .permission-section > h3,
+html[data-theme="dark"] .permission-option {
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .breadcrumbs strong,
+html[data-theme="dark"] .page-heading,
+html[data-theme="dark"] .panel-heading,
+html[data-theme="dark"] .invoice-dialog h2,
+html[data-theme="dark"] .invoice-dialog h3 {
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .login-form-panel,
+html[data-theme="dark"] .form-panel,
+html[data-theme="dark"] .features-card {
+  background-color: #222834;
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .finora-date-popover {
+  border-color: #424a59;
+  background: #222834;
+  color: #e7eaf0;
+}
+
+html[data-theme="dark"] .finora-date-fields label,
+html[data-theme="dark"] .finora-date-current {
+  color: #aab3c3;
+}
+
+html[data-theme="dark"] .finora-date-fields input,
+html[data-theme="dark"] .finora-export-format {
+  border-color: #424a59;
+  background: #1c222d;
+  color: #e7eaf0;
+}
+
+@media (hover: hover) {
+  html[data-theme="dark"] .features-card:hover {
+    background: linear-gradient(145deg, #2b3240 0%, #303848 100%);
+    border-color: #424a59;
+  }
+
+  html[data-theme="dark"] .features-card .feature-heading:hover,
+  html[data-theme="dark"] .features-card .feature:hover {
+    background: #394253;
+  }
+}
+
+@media (max-width: 700px) {
+  .finora-controls {
+    gap: 5px;
+  }
+
+  .finora-language {
+    max-width: 70px;
+  }
+
+  .finora-floating-controls {
+    top: 10px;
+    right: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finora-bell.has-notifications {
+    animation: none;
+  }
+
+  .page-transition-loader {
+    transition: none;
+  }
+
+  .page-transition-spinner {
+    animation: none;
+  }
+
+  html.auth-pending body::before {
+    animation: none;
+  }
+
+  .metric-grid .metric-card,
+  .analytics-grid > .revenue-panel,
+  .analytics-grid > .collection-panel {
+    transition: none;
+  }
+
+  .revenue-panel .current-line,
+  .revenue-panel .current-area,
+  .collection-panel .progress-track > span {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transform: none;
+  }
+}

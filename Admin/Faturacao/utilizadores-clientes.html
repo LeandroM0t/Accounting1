@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-AO" class="auth-pending">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Gira as contas de acesso dos clientes ao portal Finora." />
+    <title>Utilizadores dos clientes | Finora</title>
+    <link rel="icon" type="image/png" href="../../Login/assets/finora-logo.png" />
+    <link rel="stylesheet" href="assets/dashboard.css" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css" />
+    <script src="../../Assets/auth-client.js" defer></script>
+    <script src="assets/js/auth-guard.js" defer></script>
+    <script src="../../Assets/app-controls.js" defer></script>
+    <script src="assets/js/sidebar.js" defer></script>
+    <script src="assets/js/client-users.js" defer></script>
+  </head>
+  <body>
+    <div class="dashboard-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="dashboard-main">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Abrir menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div class="breadcrumbs"><a href="dashboard.html">Clientes</a><span class="crumb-separator">›</span><strong>Utilizadores</strong></div>
+          <button class="avatar top-avatar" type="button" aria-label="Perfil do utilizador">?</button>
+        </header>
+        <main class="page-content client-users-content">
+          <section class="page-heading">
+            <div>
+              <h1>Utilizadores dos clientes</h1>
+              <p>Gira contas individuais, permissões e acesso aos dados de cada cliente.</p>
+            </div>
+            <button class="button button-primary" id="createClientUserButton" data-requires-permission="client_users.manage" type="button">Criar utilizador</button>
+          </section>
+          <section class="client-user-overview" aria-label="Resumo de utilizadores">
+            <article class="panel client-user-metric">
+              <span>Utilizadores registados</span>
+              <strong id="clientUserTotal">0</strong>
+            </article>
+            <article class="panel client-user-metric">
+              <span>Contas activas</span>
+              <strong id="clientUserActive">0</strong>
+            </article>
+            <article class="panel client-user-metric">
+              <span>Clientes com acesso</span>
+              <strong id="clientUserClients">0</strong>
+            </article>
+          </section>
+          <section class="panel client-users-panel" aria-labelledby="clientUserChartTitle">
+            <div class="client-users-toolbar">
+              <div><h2 id="clientUserChartTitle">Registo de utilizadores</h2><p>Novas contas nos últimos seis meses</p></div>
+            </div>
+            <svg class="client-user-chart" id="clientUserChart" viewBox="0 0 720 230" role="img" aria-label="Gráfico de registo de utilizadores"></svg>
+          </section>
+          <section class="panel client-users-panel" aria-labelledby="clientUsersTitle">
+            <div class="client-users-toolbar">
+              <h2 id="clientUsersTitle">Contas do portal <span class="count-badge" id="clientUsersCount">0</span></h2>
+              <label class="table-search">
+                <span class="visually-hidden">Pesquisar utilizadores</span>
+                <input id="clientUserSearch" type="search" placeholder="Pesquisar por nome, e-mail ou cliente" />
+              </label>
+            </div>
+            <div class="table-scroll">
+              <table class="users-table">
+                <thead><tr><th>Utilizador</th><th>Cliente</th><th>Permissões</th><th>Estado</th><th>Criado em</th><th><span class="visually-hidden">Acções</span></th></tr></thead>
+                <tbody id="clientUserRows"></tbody>
+              </table>
+            </div>
+            <p class="client-users-feedback" id="clientUsersFeedback" role="status" aria-live="polite"></p>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <dialog class="invoice-dialog client-user-dialog client-user-form-dialog" id="clientUserDialog" aria-labelledby="clientUserDialogTitle">
+      <form id="clientUserForm">
+        <div class="dialog-heading">
+          <div>
+            <span class="invoice-company-label">ADMINISTRAÇÃO · ST. ANDREWS</span>
+            <h2 id="clientUserDialogTitle">Criar utilizador do cliente</h2>
+            <p>Crie ou actualize uma conta individual, com permissões próprias para este cliente.</p>
+          </div>
+          <button class="dialog-close" id="closeClientUserDialog" type="button" aria-label="Fechar janela">×</button>
+        </div>
+        <div class="client-user-form-grid">
+          <label class="invoice-field" for="clientUserClient">
+            <span class="invoice-field-label">Cliente *</span>
+            <select id="clientUserClient" name="clientId" required></select>
+          </label>
+          <label class="invoice-field" for="clientUserName">
+            <span class="invoice-field-label">Nome completo *</span>
+            <input id="clientUserName" name="fullName" autocomplete="name" maxlength="200" required />
+          </label>
+          <label class="invoice-field" for="clientUserTaxNumber">
+            <span class="invoice-field-label">NIF do utilizador</span>
+            <input id="clientUserTaxNumber" name="personalTaxNumber" inputmode="numeric" autocomplete="off" maxlength="50" />
+          </label>
+          <label class="invoice-field" for="clientUserEmail">
+            <span class="invoice-field-label">E-mail de início de sessão *</span>
+            <input id="clientUserEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
+          </label>
+          <label class="invoice-field" for="clientUserPassword">
+            <span class="invoice-field-label">Palavra-passe <span id="clientUserPasswordHint">(mínimo 8 caracteres)</span></span>
+            <input id="clientUserPassword" name="password" type="password" autocomplete="new-password" minlength="8" />
+          </label>
+          <label class="invoice-field" for="clientUserStatus">
+            <span class="invoice-field-label">Estado da conta</span>
+            <select id="clientUserStatus" name="status"><option value="active">Activo</option><option value="inactive">Inactivo</option></select>
+          </label>
+        </div>
+        <fieldset class="client-user-permissions">
+          <legend>Permissões de utilização da aplicação</legend>
+          <div id="clientUserPermissions"></div>
+        </fieldset>
+        <p class="client-users-feedback" id="clientUserFormFeedback" role="alert"></p>
+        <div class="dialog-actions">
+          <button class="button button-secondary" id="cancelClientUserDialog" type="button">Cancelar</button>
+          <button class="button button-primary" id="saveClientUser" type="submit">Criar conta</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="invoice-dialog client-user-dialog client-user-details-dialog" id="clientUserDetailsDialog" aria-labelledby="clientUserDetailsTitle">
+      <div>
+        <div class="dialog-heading">
+          <div>
+            <span class="invoice-company-label">ADMINISTRAÇÃO · ST. ANDREWS</span>
+            <h2 id="clientUserDetailsTitle">Detalhes do utilizador</h2>
+            <p id="clientUserDetailsSummary"></p>
+          </div>
+          <button class="dialog-close" id="closeClientUserDetails" type="button" aria-label="Fechar janela">×</button>
+        </div>
+        <section>
+          <h3>Dados do cliente</h3>
+          <dl class="client-user-detail-list" id="clientUserDetails"></dl>
+        </section>
+        <section>
+          <h3>Permissões atribuídas</h3>
+          <div class="client-user-permission-chips" id="clientUserPermissionSummary"></div>
+        </section>
+        <section>
+          <h3>Subscrições da aplicação</h3>
+          <div class="table-scroll"><table class="users-table"><thead><tr><th>Subscrição</th><th>Estado</th><th>Periodicidade</th><th>Próxima cobrança</th><th>Valor</th></tr></thead><tbody id="clientUserSubscriptions"></tbody></table></div>
+        </section>
+        <section>
+          <h3>Histórico de pagamentos</h3>
+          <div class="table-scroll"><table class="users-table"><thead><tr><th>Data</th><th>Referência</th><th>Estado</th><th>Método</th><th>Valor</th></tr></thead><tbody id="clientUserPayments"></tbody></table></div>
+        </section>
+        <p class="client-users-feedback" id="clientUserDetailsFeedback" role="status"></p>
+        <div class="dialog-actions">
+          <button class="button button-secondary" id="closeClientUserDetailsFooter" type="button">Fechar</button>
+          <button class="button button-primary" id="editClientUserFromDetails" type="button">Editar utilizador</button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
