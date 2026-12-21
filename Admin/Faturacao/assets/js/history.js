@@ -39,6 +39,17 @@ const resourceLabels = {
     workflows: "Workflow",
     workflow_tasks: "Tarefa de workflow"
 };
+const areaLabels = {
+    companies: "Empresas",
+    clients: "Clientes",
+    products: "Produtos",
+    invoices: "Faturação",
+    users: "Utilizadores e permissões",
+    profiles: "Utilizadores e permissões",
+    "client-users": "Portal de clientes",
+    workflows: "Workflows",
+    workflow_tasks: "Workflows"
+};
 
 function formatDate(value) {
     const date = new Date(value);
@@ -62,13 +73,19 @@ function createHistoryEvent(event) {
     title.textContent = translate(actionLabels[event.action] || event.action);
     const description = document.createElement("p");
     const resource = translate(resourceLabels[event.resourceType] || event.resourceType);
-    description.textContent = event.resourceId
-        ? `${resource} · ${event.resourceId}`
-        : resource;
+    const area = translate(areaLabels[event.resourceType] || "Aplicação");
+    description.textContent = `${translate("Área")}: ${area} · ${translate("Registo")}: ${
+        event.resourceId ? `${resource} #${event.resourceId}` : resource
+    }`;
     const actor = document.createElement("span");
     actor.className = "history-event-actor";
-    actor.textContent = translate(event.actorName || "Utilizador removido");
-    copy.append(title, description, actor);
+    actor.textContent = event.actorUserId === null || event.actorUserId === undefined
+        ? translate(event.actorName || "Utilizador removido")
+        : `${translate(event.actorName || "Utilizador removido")} · ID ${event.actorUserId}`;
+    const result = document.createElement("span");
+    result.className = "history-event-result";
+    result.textContent = translate(event.result === "success" ? "Concluído" : event.result || "Não indicado");
+    copy.append(title, description, actor, result);
 
     const time = document.createElement("time");
     time.className = "history-event-time";
@@ -84,8 +101,11 @@ function renderHistory() {
         const searchableText = [
             translate(actionLabels[event.action] || event.action),
             translate(resourceLabels[event.resourceType] || event.resourceType),
+            translate(areaLabels[event.resourceType] || "Aplicação"),
             event.resourceId,
-            translate(event.actorName)
+            translate(event.actorName),
+            event.actorUserId,
+            event.result
         ].filter(Boolean).join(" ").toLocaleLowerCase();
         return searchableText.includes(query);
     });

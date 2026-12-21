@@ -8,13 +8,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/dashboard.css" />
-    <link rel="stylesheet" href="../../Assets/app-controls.css" />
+    <link rel="stylesheet" href="assets/dashboard.css?v=2" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css?v=14" />
     <script src="../../Assets/auth-client.js" defer></script>
-    <script src="assets/js/auth-guard.js" defer></script>
-    <script src="../../Assets/app-controls.js" defer></script>
-    <script src="assets/js/sidebar.js?v=12" defer></script>
-    <script src="assets/js/relatorios.js?v=11" defer></script>
+    <script src="assets/js/auth-guard.js?v=4" defer></script>
+    <script src="../../Assets/app-controls.js?v=5" defer></script>
+    <script src="assets/js/sidebar.js?v=18" defer></script>
+    <script src="assets/js/relatorios.js?v=12" defer></script>
   </head>
   <body>
     <div class="dashboard-shell">
@@ -30,27 +30,27 @@
           <section class="page-heading">
             <div>
               <h1>Relatórios</h1>
-              <p>Acompanhe todas as ações e alterações realizadas pelos utilizadores da empresa.</p>
+              <p>Consulte quem realizou uma alteração, em que área, em que registo e a que horas.</p>
             </div>
           </section>
           <section class="panel report-panel" aria-labelledby="reportTableTitle">
             <div class="report-heading">
               <div>
                 <h2 id="reportTableTitle">Actividade dos utilizadores</h2>
-                <p>Nome do utilizador, ação realizada e hora da alteração.</p>
+                <p>Eventos de alteração suportados e actividades de workflow. Visitas e acções ainda não ligadas ao registo não aparecem.</p>
               </div>
               <span class="count-badge" id="reportCount">0</span>
             </div>
             <div class="report-toolbar">
               <label class="history-search">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
-                <input id="reportSearch" type="search" placeholder="Pesquisar utilizador ou ação" aria-label="Pesquisar relatório de actividade" />
+                <input id="reportSearch" type="search" placeholder="Pesquisar utilizador, área ou registo" aria-label="Pesquisar relatório de actividade" />
               </label>
             </div>
             <p class="report-status" id="reportStatus" role="status">A carregar relatório…</p>
             <div class="table-scroll">
               <table class="report-table">
-                <thead><tr><th>Nome</th><th>Ação</th><th>Hora</th></tr></thead>
+                <thead><tr><th>Utilizador</th><th>Acção</th><th>Área</th><th>Registo</th><th>Resultado</th><th>Data e hora</th></tr></thead>
                 <tbody id="reportRows"></tbody>
               </table>
             </div>

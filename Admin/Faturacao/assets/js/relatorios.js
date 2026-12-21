@@ -35,6 +35,17 @@
         workflows: "Workflow",
         workflow_tasks: "Tarefa de workflow"
     };
+    const areaLabels = {
+        companies: "Empresas",
+        clients: "Clientes",
+        products: "Produtos",
+        invoices: "Faturação",
+        users: "Utilizadores e permissões",
+        profiles: "Utilizadores e permissões",
+        "client-users": "Portal de clientes",
+        workflows: "Workflows",
+        workflow_tasks: "Workflows"
+    };
 
     function translate(value) {
         return window.finoraTranslate?.(value) || value;
@@ -50,17 +61,34 @@
     }
 
     function actionText(event) {
-        const action = translate(actionLabels[event.action] || event.action);
-        const resource = translate(resourceLabels[event.resourceType] || event.resourceType);
-        return event.resourceId
-            ? `${action} · ${resource} ${event.resourceId}`
-            : `${action} · ${resource}`;
+        return translate(actionLabels[event.action] || event.action);
+    }
+
+    function areaText(event) {
+        return translate(areaLabels[event.resourceType] || "Aplicação");
+    }
+
+    function workText(event) {
+        const resource = translate(resourceLabels[event.resourceType] || event.resourceType || "Registo");
+        return event.resourceId ? `${resource} #${event.resourceId}` : resource;
+    }
+
+    function resultText(event) {
+        return translate(event.result === "success" ? "Concluído" : event.result || "Não indicado");
     }
 
     function render() {
         const query = reportSearch.value.trim().toLocaleLowerCase();
         const matching = events.filter((event) => {
-            const text = [event.actorName, actionText(event), event.occurredAt]
+            const text = [
+                event.actorName,
+                event.actorUserId,
+                actionText(event),
+                areaText(event),
+                workText(event),
+                resultText(event),
+                event.occurredAt
+            ]
                 .join(" ").toLocaleLowerCase();
             return text.includes(query);
         });
@@ -72,14 +100,26 @@
             const name = document.createElement("strong");
             name.textContent = event.actorName || "Utilizador removido";
             nameCell.append(name);
+            if (event.actorUserId !== null && event.actorUserId !== undefined) {
+                const userId = document.createElement("small");
+                userId.className = "report-user-id";
+                userId.textContent = `ID ${event.actorUserId}`;
+                nameCell.append(userId);
+            }
             const actionCell = document.createElement("td");
             actionCell.textContent = actionText(event);
+            const areaCell = document.createElement("td");
+            areaCell.textContent = areaText(event);
+            const workCell = document.createElement("td");
+            workCell.textContent = workText(event);
+            const resultCell = document.createElement("td");
+            resultCell.textContent = resultText(event);
             const timeCell = document.createElement("td");
             const time = document.createElement("time");
             time.dateTime = event.occurredAt;
             time.textContent = formatDate(event.occurredAt);
             timeCell.append(time);
-            row.append(nameCell, actionCell, timeCell);
+            row.append(nameCell, actionCell, areaCell, workCell, resultCell, timeCell);
             reportRows.append(row);
         });
 

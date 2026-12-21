@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-AO" class="auth-pending">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Relatório diário, semanal e mensal de facturas criadas." />
+    <title>Relatório de facturas | Finora</title>
+    <link rel="icon" type="image/png" href="../../Login/assets/finora-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/dashboard.css?v=14" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css?v=14" />
+    <script src="../../Assets/auth-client.js?v=13" defer></script>
+    <script src="assets/js/auth-guard.js?v=4" defer></script>
+    <script src="../../Assets/app-controls.js?v=5" defer></script>
+    <script src="assets/js/sidebar.js?v=9" defer></script>
+    <script src="assets/js/invoice-reports.js?v=1" defer></script>
+  </head>
+  <body>
+    <div class="dashboard-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="dashboard-main">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Abrir menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div class="breadcrumbs"><a href="dashboard.html">Faturação</a><span class="crumb-separator">›</span><a href="relatorios.html">Relatórios</a><span class="crumb-separator">›</span><strong>Facturas criadas</strong></div>
+        </header>
+        <main class="page-content">
+          <section class="page-heading">
+            <div>
+              <h1>Relatório de facturas</h1>
+              <p>Consulte quantas facturas foram criadas por dia, semana ou mês.</p>
+            </div>
+          </section>
+          <section class="panel report-panel" aria-labelledby="invoiceReportTitle">
+            <div class="report-heading">
+              <div>
+                <h2 id="invoiceReportTitle">Facturas criadas</h2>
+                <p>A data de criação de cada factura é usada para agrupar os resultados.</p>
+              </div>
+              <span class="count-badge" id="invoiceReportCount">0</span>
+            </div>
+            <div class="invoice-report-toolbar">
+              <div class="invoice-report-periods" role="group" aria-label="Agrupar relatório por período">
+                <button class="invoice-report-period" type="button" data-period="daily" aria-pressed="false">Diário</button>
+                <button class="invoice-report-period" type="button" data-period="weekly" aria-pressed="false">Semanal</button>
+                <button class="invoice-report-period is-active" type="button" data-period="monthly" aria-pressed="true">Mensal</button>
+              </div>
+              <label class="invoice-report-month">
+                <span>Mês/ano de referência</span>
+                <input id="invoiceReportMonth" type="month" />
+              </label>
+            </div>
+            <p class="invoice-report-total" id="invoiceReportTotal" aria-live="polite">
+              <strong>—</strong><span>facturas no período</span>
+            </p>
+            <p class="report-status" id="invoiceReportStatus" role="status">A carregar relatório…</p>
+            <div class="table-scroll">
+              <table class="report-table invoice-report-table">
+                <thead><tr><th>Período</th><th>Facturas criadas</th><th>Distribuição</th></tr></thead>
+                <tbody id="invoiceReportRows"></tbody>
+              </table>
+            </div>
+            <p class="report-empty" id="invoiceReportEmpty" hidden>Não existem facturas criadas neste período.</p>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

@@ -14,6 +14,8 @@
     "rh-reports": ["dashboard.view", "dashboard.html"],
     "rh-team": ["dashboard.view", "dashboard.html"],
     facturas: ["invoices.view", "facturas.html"],
+    "invoice-viewer": ["invoices.view", "invoice-viewer.html"],
+    "relatorio-facturas": ["invoices.view", "relatorio-facturas.html"],
     "invoice-creation": ["invoices.view", "invoice-creation.html"],
     "invoice-builder": ["invoices.manage", "invoice-builder.html"],
     clientes: ["clients.view", "clientes.html"],
@@ -25,6 +27,7 @@
     agt: ["agt.view", "agt.html"],
     relatorios: ["reports.view", "relatorios.html"],
     history: ["history.view", "history.html"],
+    help: ["dashboard.view", "help.html"],
     notifications: ["dashboard.view", "notifications.html"],
     workflow: ["workflows.view", "workflow.html"],
     "workflow-builder": ["workflows.manage", "workflow-builder.html"],
@@ -47,6 +50,14 @@
     return user.permissions.includes(permission)
       || (permission.endsWith(".view")
         && user.permissions.includes(`${permission.slice(0, -5)}.manage`));
+  }
+
+  function canAccessPage(user, pageName) {
+    if (pageName === "help" && user.clientId != null) {
+      return clientWorkspacePermissions.some((permission) => hasPermission(user, permission));
+    }
+    const route = pageRoutes[pageName];
+    return Boolean(route && hasPermission(user, route[0]));
   }
 
   function loginUrl(includeNext = true) {
@@ -74,8 +85,7 @@
 
   function updateNavigation(user) {
     document.querySelectorAll("[data-page]").forEach((link) => {
-      const route = pageRoutes[link.dataset.page];
-      if (route) link.hidden = !hasPermission(user, route[0]);
+      if (pageRoutes[link.dataset.page]) link.hidden = !canAccessPage(user, link.dataset.page);
     });
     document.querySelectorAll(".nav-group").forEach((group) => {
       const links = [...group.querySelectorAll("[data-page]")];
@@ -110,8 +120,9 @@
 
   function applyRouteVisibility(root) {
     root.querySelectorAll?.("[data-page]").forEach((link) => {
-      const route = pageRoutes[link.dataset.page];
-      if (route) link.hidden = !hasPermission(window.finoraAuth.user, route[0]);
+      if (pageRoutes[link.dataset.page]) {
+        link.hidden = !canAccessPage(window.finoraAuth.user, link.dataset.page);
+      }
     });
     applyPermissionVisibility(root);
   }
@@ -149,7 +160,8 @@
       const pageName = fileName === "dashboard" && pageRoutes[departmentDashboardName]
         ? departmentDashboardName
         : pageRoutes[sectionPageName] ? sectionPageName : fileName;
-      if (user.clientId !== null && user.clientId !== undefined && pageName !== "client-portal") {
+      if (user.clientId !== null && user.clientId !== undefined
+        && pageName !== "client-portal" && pageName !== "help") {
         window.location.replace(new URL("../Faturacao/client-portal.html", window.location.href).href);
         return null;
       }
@@ -160,8 +172,7 @@
           return null;
         }
       } else {
-        const route = pageRoutes[pageName];
-        if (!route || !hasPermission(user, route[0])) {
+        if (!canAccessPage(user, pageName)) {
           redirectToFirstAllowedPage(user);
           return null;
         }

@@ -316,6 +316,11 @@ input:focus-visible {
   font-weight: 700;
 }
 
+.nav-link.is-active > small,
+.settings-submenu-link.is-active > .nav-caption {
+  display: none;
+}
+
 .nav-link svg {
   width: 15px;
   height: 15px;
@@ -371,6 +376,10 @@ input:focus-visible {
   transition: transform 0.15s ease;
 }
 
+.settings-menu-toggle .nav-caption + .submenu-chevron {
+  margin-left: 6px;
+}
+
 .settings-menu-toggle[aria-expanded="true"] .submenu-chevron {
   transform: rotate(180deg);
 }
@@ -406,6 +415,13 @@ input:focus-visible {
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.settings-submenu-link .nav-caption {
+  margin-left: auto;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 7px;
+  white-space: nowrap;
 }
 
 .settings-submenu-link:hover,
@@ -2533,6 +2549,17 @@ input:focus-visible {
   margin-top: 7px;
   color: var(--muted);
   font-size: 9px;
+}
+
+.history-event-result {
+  display: inline-flex;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(22, 131, 93, 0.1);
+  color: var(--green);
+  font-size: 8px;
+  font-weight: 700;
 }
 
 .history-event-time {
@@ -5180,6 +5207,7 @@ body {
 
 .report-table {
   width: 100%;
+  min-width: 820px;
   border-collapse: collapse;
 }
 
@@ -5206,6 +5234,13 @@ body {
   font-size: 10px;
 }
 
+.report-user-id {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 8px;
+}
+
 .report-table time {
   color: var(--muted);
   white-space: nowrap;
@@ -5222,6 +5257,97 @@ body {
 .report-load-more {
   display: block;
   margin: 18px auto 0;
+}
+
+.invoice-report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.invoice-report-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invoice-report-period {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.invoice-report-period.is-active {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+
+.invoice-report-month {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.invoice-report-month input {
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.invoice-report-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.invoice-report-total strong {
+  color: var(--navy);
+  font-size: 19px;
+}
+
+.invoice-report-table {
+  min-width: 0;
+}
+
+.invoice-report-table td:last-child {
+  width: 35%;
+}
+
+.invoice-report-bar {
+  display: block;
+  width: var(--invoice-report-bar-width);
+  min-width: 3px;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4968d5, #82a2ff);
+}
+
+@media (max-width: 620px) {
+  .invoice-report-toolbar {
+    align-items: stretch;
+  }
+
+  .invoice-report-month {
+    width: 100%;
+  }
 }
 
 @media (max-width: 620px) {

@@ -3185,13 +3185,19 @@
     installDateRangePickers();
 
     const appContent = document.querySelector(
-      ".dashboard-shell .page-content, .client-portal-shell .page-content",
+      ".dashboard-shell .page-content, .dashboard-shell .department-content, .client-portal-shell .page-content",
     );
-    if (appContent && !appContent.parentElement.querySelector(".app-footer")) {
-      const footer = document.createElement("footer");
-      footer.className = "app-footer";
-      footer.textContent = "Finora version 1.0.1 - Make Labs";
-      appContent.insertAdjacentElement("afterend", footer);
+    if (appContent) {
+      let footer = document.querySelector(".app-footer");
+      if (!footer) {
+        footer = document.createElement("footer");
+        footer.className = "app-footer";
+        footer.textContent = "Finora version 1.0.1 - Make Labs";
+      }
+      const isClientPortal = Boolean(appContent.closest(".client-portal-shell"));
+      document.body.classList.add("finora-app-layout");
+      document.body.classList.toggle("finora-client-portal", isClientPortal);
+      document.body.append(footer);
     }
 
     const topbar = document.querySelector(".dashboard-shell .topbar");
@@ -3319,7 +3325,7 @@
       userCard.querySelector(".finora-user-heading span:nth-child(3)").textContent = user.email;
     });
 
-    if (topbar && !window.finoraAuth?.isDemo && !window.finoraAuth?.isDemoUnavailable) {
+    if (topbar && !window.finoraAuth?.isDemoUnavailable) {
       loadNotifications(controlBar, updateNotificationBell);
     }
     translate(language);
@@ -3725,12 +3731,13 @@
   }
 
   function installNotificationBell(controlBar) {
-    let overdueCount = 0;
+    let overdueInvoices = [];
+    let loadError = "";
     const update = () => {
       const bell = controlBar.querySelector(".finora-bell");
       const dot = controlBar.querySelector(".finora-notification-dot");
       const unreadCount = window.finoraNotificationState.getUnreadCount();
-      const count = overdueCount + unreadCount;
+      const count = overdueInvoices.length + unreadCount;
       const list = controlBar.querySelector(".finora-notification-list");
       dot.hidden = count === 0;
       bell.classList.toggle("has-notifications", count > 0);
@@ -3740,56 +3747,60 @@
           ? `${translations[language]?.["Notificações"] ?? "Notificações"}: ${count}`
           : translations[language]?.["Notificações"] ?? "Notificações",
       );
-      let unreadItem = list.querySelector("[data-local-unread]");
-      if (unreadCount && !unreadItem) {
-        unreadItem = document.createElement("a");
+      const items = overdueInvoices.map((invoice) => {
+        const item = document.createElement("a");
+        item.className = "finora-notification-item";
+        const viewerUrl = new URL("../Admin/Faturacao/invoice-viewer.html", controlsScriptUrl);
+        if (invoice.id !== null && invoice.id !== undefined) {
+          viewerUrl.searchParams.set("invoiceId", String(invoice.id));
+        } else {
+          viewerUrl.searchParams.set("invoiceNumber", String(invoice.invoiceNumber));
+        }
+        item.href = viewerUrl.href;
+        item.textContent = `${translations[language]?.["Factura vencida"] ?? "Factura vencida"}: ${invoice.invoiceNumber}`;
+        return item;
+      });
+      if (unreadCount > 0) {
+        const unreadItem = document.createElement("a");
         unreadItem.className = "finora-notification-item";
-        unreadItem.dataset.localUnread = "";
         unreadItem.href = new URL("../Admin/Faturacao/notifications.html", controlsScriptUrl).href;
-        list.append(unreadItem);
-      }
-      if (unreadItem) {
         unreadItem.textContent = `Notificações por ler: ${unreadCount}`;
-        unreadItem.hidden = unreadCount === 0;
+        items.push(unreadItem);
       }
-      let empty = list.querySelector(".finora-empty");
-      if (count === 0 && !empty) {
-        empty = document.createElement("p");
+      if (!items.length) {
+        const empty = document.createElement("p");
         empty.className = "finora-empty";
-        empty.textContent = translations[language]?.["Não existem notificações novas."] ?? "Não existem notificações novas.";
-        list.replaceChildren(empty);
-      } else if (count > 0) {
-        empty?.remove();
+        empty.textContent = loadError
+          || (translations[language]?.["Não existem notificações novas."] ?? "Não existem notificações novas.");
+        items.push(empty);
       }
+      list.replaceChildren(...items);
     };
     window.addEventListener("finora:unreadchange", update);
     window.addEventListener("storage", (event) => {
       if (!event.key || event.key === storageKeys.notificationUnreadCount) update();
     });
     update();
-    return (count) => {
-      overdueCount = count;
+    return (invoices, error = "") => {
+      overdueInvoices = invoices;
+      loadError = error;
       update();
     };
   }
 
-  async function loadNotifications(controlBar, setOverdueCount) {
-    const list = controlBar.querySelector(".finora-notification-list");
+  async function loadNotifications(controlBar, setOverdueInvoices) {
     try {
-      const result = await window.finoraApi.request("/invoices?take=100&status=Vencido");
-      const overdueInvoices = Array.isArray(result.data) ? result.data : [];
-      setOverdueCount(overdueInvoices.length);
-      const items = overdueInvoices.map((invoice) => {
-        const item = document.createElement("a");
-        item.className = "finora-notification-item";
-        item.href = "facturas.html";
-        item.textContent = `${translations[language]?.["Factura vencida"] ?? "Factura vencida"}: ${invoice.invoiceNumber}`;
-        return item;
-      });
-      list.replaceChildren(...items);
-      setOverdueCount(overdueInvoices.length);
+      const result = await window.finoraApi.request("/invoices?take=500");
+      if (!Array.isArray(result.data)) {
+        throw new Error("O servidor devolveu as facturas num formato inválido.");
+      }
+      const invoices = result.data.length
+        ? result.data
+        : window.finoraDemoData?.invoices || [];
+      setOverdueInvoices(invoices.filter((invoice) => invoice.status === "Vencido"));
     } catch (error) {
       console.warn("Finora notifications could not be loaded.", error);
+      setOverdueInvoices([], "Não foi possível carregar as notificações.");
     }
   }
 

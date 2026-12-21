@@ -293,10 +293,113 @@ textarea:disabled,
   text-align: center;
 }
 
-.client-portal-shell .app-footer {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 16px 24px;
+.brand-separator {
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.dashboard-shell.is-sidebar-collapsed .brand-separator {
+  display: none;
+}
+
+.dashboard-shell .dashboard-main {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.dashboard-shell .dashboard-main > .page-content,
+.dashboard-shell .dashboard-main > .department-content {
+  flex: 1 0 auto;
+}
+
+.dashboard-shell .dashboard-main > .app-footer {
+  width: 100%;
+  flex: 0 0 auto;
+  margin-top: auto;
+}
+
+.client-portal-shell {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.client-portal-shell > .page-content {
+  width: 100%;
+  flex: 1 0 auto;
+}
+
+.client-portal-shell > .app-footer {
+  width: 100%;
+  flex: 0 0 auto;
+  margin-top: auto;
+}
+
+body.finora-app-layout {
+  --finora-sidebar-offset: 236px;
+  --finora-footer-height: 47px;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  padding-bottom: var(--finora-footer-height);
+}
+
+body.finora-app-layout.finora-sidebar-collapsed {
+  --finora-sidebar-offset: 88px;
+}
+
+body.finora-app-layout.finora-client-portal {
+  --finora-sidebar-offset: 0px;
+}
+
+body.finora-app-layout > .dashboard-shell,
+body.finora-app-layout > .client-portal-shell {
+  flex: 1 0 auto;
+  min-height: calc(100vh - var(--finora-footer-height));
+}
+
+body.finora-app-layout .dashboard-shell .dashboard-main {
+  min-height: calc(100vh - var(--finora-footer-height));
+}
+
+body.finora-app-layout > .app-footer {
+  position: fixed;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: var(--finora-sidebar-offset);
+  width: auto;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+}
+
+body.finora-app-layout.finora-client-portal > .app-footer {
+  left: 50%;
+  right: auto;
+  width: min(100%, 1200px);
+  transform: translateX(-50%);
+}
+
+@media (min-width: 821px) and (max-width: 1120px) {
+  body.finora-app-layout:not(.finora-sidebar-collapsed):not(.finora-client-portal) {
+    --finora-sidebar-offset: 205px;
+  }
+}
+
+@media (max-width: 820px) {
+  body.finora-app-layout,
+  body.finora-app-layout.finora-sidebar-collapsed {
+    --finora-sidebar-offset: 0px;
+  }
+
+  body.finora-app-layout > .app-footer {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
 }
 
 .page-transition-loader {
@@ -697,6 +800,10 @@ html[data-theme="dark"] .finora-user-heading span,
 html[data-theme="dark"] .finora-user-card-action,
 html[data-theme="dark"] .app-footer {
   color: #aab3c3;
+}
+
+html[data-theme="dark"] body.finora-app-layout > .app-footer {
+  background: rgba(23, 27, 36, 0.96);
 }
 
 html[data-theme="dark"] .topbar {

@@ -86,6 +86,7 @@ if (sidebar && dashboardShell) {
         <div class="sidebar-header">
           <a class="brand" href="${isAdminRootPage ? "../Index.html" : "../../Index.html"}" aria-label="Finora - início">
             <img class="brand-symbol" src="../../Login/assets/finora-logo.png" alt="" />
+            <span class="brand-separator" aria-hidden="true">|</span>
             <img class="brand-wordmark" src="../../Login/assets/finora-wordmark.png" alt="Finora" />
           </a>
           <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Recolher painel" aria-controls="sidebar" aria-expanded="true" title="Recolher painel">
@@ -146,16 +147,19 @@ if (sidebar && dashboardShell) {
             <button class="nav-link settings-menu-toggle" id="logisticsMenuToggle" type="button" aria-label="Logística" aria-expanded="false" aria-controls="logisticsSubmenu">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v11H3zM15 10h4l3 3v4h-7z" /><circle cx="7.5" cy="19" r="1.5" /><circle cx="18.5" cy="19" r="1.5" /></svg>
               Logística
+              <small class="nav-caption">Em breve</small>
               <svg class="submenu-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
             </button>
             <div class="settings-submenu" id="logisticsSubmenu" role="group" aria-label="Atalhos de logística" hidden>
               <a class="settings-submenu-link" data-page="logistica" href="logistica.html">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" /></svg>
                 <span>Visão geral</span>
+                <small class="nav-caption">Em breve</small>
               </a>
               <a class="settings-submenu-link" data-page="produtos" href="produtos.html">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10" /></svg>
                 <span>Produtos</span>
+                <small class="nav-caption">Em breve</small>
               </a>
             </div>
           </div>
@@ -166,6 +170,7 @@ if (sidebar && dashboardShell) {
           <a class="nav-link" data-page="notifications" href="notifications.html">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
             Notificações
+            <small class="nav-caption">Em breve</small>
           </a>
           <div class="nav-group" id="subscriptionsGroup">
             <button class="nav-link settings-menu-toggle" id="subscriptionsMenuToggle" type="button" aria-label="Subscrições" aria-expanded="false" aria-controls="subscriptionsSubmenu">
@@ -181,6 +186,7 @@ if (sidebar && dashboardShell) {
               <a class="settings-submenu-link" data-page="pagamentos" href="pagamentos.html">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></svg>
                 <span>Pagamentos</span>
+                <small class="nav-caption">Em breve</small>
               </a>
             </div>
           </div>
@@ -199,13 +205,14 @@ if (sidebar && dashboardShell) {
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7" /></svg>
                 <span>Visão geral</span>
               </a>
-              <a class="settings-submenu-link" data-page="facturas" href="facturas.html">
+              <a class="settings-submenu-link" data-page="relatorio-facturas" href="relatorio-facturas.html">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" /></svg>
-                <span>Facturas</span>
+                <span>Facturas criadas</span>
               </a>
               <a class="settings-submenu-link" data-page="pagamentos" href="pagamentos.html">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></svg>
                 <span>Pagamentos</span>
+                <small class="nav-caption">Em breve</small>
               </a>
             </div>
           </div>
@@ -233,7 +240,7 @@ if (sidebar && dashboardShell) {
               </a>
             </div>
           </div>
-          <a class="nav-link" href="mailto:billing@finora.ao">
+          <a class="nav-link" data-page="help" href="${billingPath}help.html">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.2-1.8 2.7M12 17h.01" /></svg>
             Ajuda e suporte
           </a>
@@ -257,6 +264,10 @@ if (sidebar && dashboardShell) {
         activeLink.classList.add("is-active");
         activeLink.setAttribute("aria-current", "page");
     }
+    document.body.classList.toggle(
+        "finora-sidebar-collapsed",
+        dashboardShell.classList.contains("is-sidebar-collapsed"),
+    );
 
     const settingsSubmenu = document.getElementById("settingsSubmenu");
     const settingsMenuToggle = document.getElementById("settingsMenuToggle");
@@ -288,7 +299,7 @@ if (sidebar && dashboardShell) {
 
     const reportsSubmenu = document.getElementById("reportsSubmenu");
     const reportsMenuToggle = document.getElementById("reportsMenuToggle");
-    if (reportsSubmenu && pageName === "relatorios") {
+    if (reportsSubmenu && (pageName === "relatorios" || pageName === "relatorio-facturas")) {
         reportsSubmenu.hidden = false;
         reportsMenuToggle.setAttribute("aria-expanded", "true");
     }
@@ -316,6 +327,7 @@ if (sidebar && dashboardShell) {
 
     document.getElementById("sidebarToggle").addEventListener("click", function (event) {
         const isCollapsed = dashboardShell.classList.toggle("is-sidebar-collapsed");
+        document.body.classList.toggle("finora-sidebar-collapsed", isCollapsed);
         const label = isCollapsed ? "Expandir painel" : "Recolher painel";
         event.currentTarget.setAttribute("aria-expanded", String(!isCollapsed));
         event.currentTarget.setAttribute("aria-label", label);
