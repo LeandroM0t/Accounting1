@@ -9,11 +9,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="assets/dashboard.css" />
+    <link rel="stylesheet" href="assets/subscriptions.css?v=25" />
     <link rel="stylesheet" href="../../Assets/app-controls.css" />
     <script src="../../Assets/auth-client.js" defer></script>
     <script src="assets/js/auth-guard.js" defer></script>
     <script src="../../Assets/app-controls.js" defer></script>
     <script src="assets/js/sidebar.js" defer></script>
+    <script src="assets/js/subscricoes.js?v=24" defer></script>
   </head>
   <body>
     <div class="dashboard-shell">
@@ -26,9 +28,115 @@
           <div class="breadcrumbs"><a href="dashboard.html">Faturação</a><span class="crumb-separator">›</span><strong>Subscrições</strong></div>
         </header>
         <main class="page-content">
-          <section class="page-heading"><div><div class="page-title-line"><h1>Subscrições</h1><span class="coming-soon-badge">Em breve</span></div><p>Gira as subscrições recorrentes da sua empresa.</p></div></section>
+          <section class="page-heading">
+            <div><h1>Subscrições</h1><p>Escolha um pacote, atribua departamentos e acompanhe utilizadores e empresas.</p></div>
+            <button class="button button-primary" id="openSubscriptionDialog" type="button" data-requires-permission="subscriptions.manage">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Nova subscrição
+            </button>
+          </section>
+
+          <section class="subscription-packages" aria-labelledby="subscriptionPackagesTitle">
+            <div class="subscription-section-heading">
+              <div><h2 id="subscriptionPackagesTitle">Pacotes disponíveis</h2><p>Limites e funcionalidades por nível de subscrição.</p></div>
+            </div>
+            <div class="package-grid">
+              <article class="package-card" data-package="Starter" tabindex="0" role="button" aria-label="Ver detalhes do pacote Starter">
+                <span class="package-tier">Essencial</span><h3>Starter</h3><p>Para pequenas equipas que estão a começar.</p>
+                <strong>15,000 Kz <small>/ mês</small></strong>
+                <ul><li>Até 5 utilizadores</li><li>1 empresa</li><li>Faturação e clientes</li><li>Suporte por e-mail</li></ul>
+              </article>
+              <article class="package-card package-featured" data-package="Profissional" tabindex="0" role="button" aria-label="Ver detalhes do pacote Profissional">
+                <span class="package-tier">Mais escolhido</span><h3>Profissional</h3><p>Para operações com várias áreas e maior controlo.</p>
+                <strong>35,000 Kz <small>/ mês</small></strong>
+                <ul><li>Até 25 utilizadores</li><li>Até 5 empresas</li><li>Todos os departamentos</li><li>Relatórios e histórico</li></ul>
+              </article>
+              <article class="package-card" data-package="Empresa" tabindex="0" role="button" aria-label="Ver detalhes do pacote Empresa">
+                <span class="package-tier">Avançado</span><h3>Empresa</h3><p>Para estruturas maiores com necessidades completas.</p>
+                <strong>75,000 Kz <small>/ mês</small></strong>
+                <ul><li>Utilizadores ilimitados</li><li>Empresas ilimitadas</li><li>Todos os módulos</li><li>Suporte prioritário</li></ul>
+              </article>
+            </div>
+          </section>
+
+          <section class="panel subscription-grid-panel" aria-labelledby="subscriptionGridTitle">
+            <div class="subscription-section-heading">
+              <div><h2 id="subscriptionGridTitle">Utilizadores e empresas subscritos</h2><p>Seleccione uma linha para ver o estado completo.</p></div>
+              <div class="subscription-filters">
+                <label>Estado
+                  <select id="subscriptionActivityFilter"><option value="all">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select>
+                </label>
+                <label>Pagamento
+                  <select id="subscriptionPaymentFilter"><option value="all">Todos</option><option value="paid">Pagos</option><option value="unpaid">Não pagos</option></select>
+                </label>
+              </div>
+            </div>
+            <p class="subscription-notification" id="subscriptionNotification" role="status" hidden></p>
+            <div class="table-scroll">
+              <table class="subscription-table">
+                <thead><tr><th>Nome</th><th>Tipo</th><th>Departamento</th><th>Pacote</th><th>Estado</th><th>Pagamento</th><th>Próximo pagamento</th><th>Estado do plano</th></tr></thead>
+                <tbody id="subscriptionRows"></tbody>
+              </table>
+            </div>
+          </section>
         </main>
       </div>
     </div>
+
+    <dialog class="invoice-dialog subscription-dialog" id="subscriptionDialog" aria-labelledby="subscriptionDialogTitle">
+      <form id="subscriptionForm">
+        <div class="dialog-heading">
+          <div><span class="invoice-company-label">GESTÃO DE SUBSCRIÇÕES</span><h2 id="subscriptionDialogTitle">Nova subscrição</h2><p>Selecione um ou vários departamentos, o pacote e os dados da subscrição.</p></div>
+          <button class="dialog-close" id="closeSubscriptionDialog" type="button" aria-label="Fechar">×</button>
+        </div>
+        <div class="subscription-form-grid">
+          <fieldset class="subscription-departments" id="subscriptionDepartments">
+            <legend>Departamentos *</legend>
+            <label><input type="checkbox" name="subscriptionDepartment" value="Faturação" /> Faturação</label>
+            <label><input type="checkbox" name="subscriptionDepartment" value="Contabilidade" /> Contabilidade</label>
+            <label><input type="checkbox" name="subscriptionDepartment" value="Logística" /> Logística</label>
+            <label><input type="checkbox" name="subscriptionDepartment" value="Recursos Humanos" /> Recursos Humanos</label>
+          </fieldset>
+          <label class="invoice-field"><span class="invoice-field-label">Pacote *</span><select id="subscriptionPackage" required><option value="">Seleccione um pacote</option><option value="Starter">Starter — 15,000 Kz</option><option value="Profissional">Profissional — 35,000 Kz</option><option value="Empresa">Empresa — 75,000 Kz</option></select></label>
+          <label class="invoice-field"><span class="invoice-field-label">Nome do utilizador ou empresa *</span><input id="subscriptionName" maxlength="200" required /></label>
+          <label class="invoice-field"><span class="invoice-field-label">Tipo *</span><select id="subscriptionType" required><option value="Utilizador">Utilizador</option><option value="Empresa">Empresa</option></select></label>
+          <label class="invoice-field"><span class="invoice-field-label">Estado</span><select id="subscriptionActivity"><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
+          <label class="invoice-field"><span class="invoice-field-label">Pagamento</span><select id="subscriptionPayment"><option value="paid">Pago</option><option value="unpaid">Não pago</option></select></label>
+          <label class="invoice-field"><span class="invoice-field-label">Duração do pagamento *</span><select id="subscriptionDuration" required><option value="1">1 mês</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select></label>
+        </div>
+        <p class="subscription-department-error" id="subscriptionDepartmentError" role="alert"></p>
+        <p class="subscription-grace-note">Após a data de expiração, o plano mantém 15 dias de tolerância. Uma notificação será enviada ao utilizador antes do fim desse período.</p>
+        <div class="dialog-actions"><button class="button button-secondary" id="cancelSubscriptionDialog" type="button">Cancelar</button><button class="button button-primary" type="submit">Criar subscrição</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="invoice-dialog subscription-status-dialog" id="subscriptionStatusDialog" aria-labelledby="subscriptionStatusTitle">
+      <form method="dialog">
+        <div class="dialog-heading"><div><span class="invoice-company-label">ESTADO DA SUBSCRIÇÃO</span><h2 id="subscriptionStatusTitle">Detalhes</h2><p id="subscriptionStatusDescription"></p></div><button class="dialog-close" type="submit" value="close" aria-label="Fechar">×</button></div>
+        <dl class="subscription-status-list" id="subscriptionStatusList"></dl>
+        <div class="dialog-actions subscription-crud-actions">
+          <button class="button button-secondary" id="editSubscription" type="button">Editar</button>
+          <button class="button button-secondary" id="clearSubscription" type="button">Limpar</button>
+          <button class="button button-primary" id="updateSubscription" type="button">Actualizar</button>
+          <button class="button button-danger" id="deleteSubscription" type="button">Eliminar</button>
+          <button class="button button-secondary" type="submit" value="close">Fechar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="invoice-dialog package-details-dialog" id="packageDetailsDialog" aria-labelledby="packageDetailsTitle">
+      <form method="dialog">
+        <div class="dialog-heading">
+          <div><span class="invoice-company-label">DETALHES DO PACOTE</span><h2 id="packageDetailsTitle">Pacote</h2><p id="packageDetailsDescription"></p></div>
+          <button class="dialog-close" type="submit" value="close" aria-label="Fechar">×</button>
+        </div>
+        <div class="package-details-grid">
+          <section><h3>Benefícios</h3><ul id="packageBenefits"></ul></section>
+          <section><h3>Funcionalidades</h3><ul id="packageFeatures"></ul></section>
+          <section><h3>Limitações</h3><ul id="packageLimitations"></ul></section>
+        </div>
+        <div class="dialog-actions"><button class="button button-secondary" type="submit" value="close">Fechar</button></div>
+      </form>
+    </dialog>
   </body>
 </html>
