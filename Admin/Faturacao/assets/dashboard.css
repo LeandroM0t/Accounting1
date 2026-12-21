@@ -2432,6 +2432,81 @@ input:focus-visible {
   gap: 8px;
 }
 
+.invoice-create-dropdown {
+  position: relative;
+}
+
+.invoice-create-dropdown > summary {
+  list-style: none;
+  user-select: none;
+}
+
+.invoice-create-dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.invoice-create-dropdown[open] > summary {
+  background: var(--blue-dark);
+}
+
+.invoice-create-dropdown .dropdown-chevron {
+  width: 10px;
+  height: 10px;
+  transition: transform 0.15s ease;
+}
+
+.invoice-create-dropdown[open] .dropdown-chevron {
+  transform: rotate(180deg);
+}
+
+.invoice-create-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 7px);
+  right: 0;
+  width: 240px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(28, 39, 61, 0.16);
+}
+
+.invoice-create-menu button,
+.invoice-create-menu a {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #263247;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.invoice-create-menu button:hover,
+.invoice-create-menu button:focus-visible,
+.invoice-create-menu a:hover,
+.invoice-create-menu a:focus-visible {
+  background: #f2f5fb;
+}
+
+.invoice-create-menu span {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.invoice-create-menu small {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.35;
+}
+
 .export-format {
   min-height: 34px;
   padding: 0 9px;

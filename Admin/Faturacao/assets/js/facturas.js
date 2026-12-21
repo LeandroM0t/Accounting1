@@ -221,6 +221,7 @@ async function prepareInvoiceForm() {
 }
 
 document.getElementById("createInvoiceButton").addEventListener("click", async function () {
+    document.querySelector(".invoice-create-dropdown")?.removeAttribute("open");
     try {
         await prepareInvoiceForm();
         invoiceDialog.showModal();

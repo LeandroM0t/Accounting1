@@ -14,6 +14,8 @@
     "rh-reports": ["dashboard.view", "dashboard.html"],
     "rh-team": ["dashboard.view", "dashboard.html"],
     facturas: ["invoices.view", "facturas.html"],
+    "invoice-creation": ["invoices.view", "invoice-creation.html"],
+    "invoice-builder": ["invoices.manage", "invoice-builder.html"],
     clientes: ["clients.view", "clientes.html"],
     empresas: ["companies.view", "empresas.html"],
     produtos: ["products.view", "produtos.html"],

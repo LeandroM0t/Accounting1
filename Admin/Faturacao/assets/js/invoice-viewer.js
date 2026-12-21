@@ -1,6 +1,5 @@
 (() => {
     const invoiceRows = document.getElementById("invoiceRows");
-    if (!invoiceRows) return;
 
     function getInvoice(row) {
         const cells = [...row.cells];
@@ -158,10 +157,7 @@
         if (previousUrl) window.setTimeout(() => URL.revokeObjectURL(previousUrl), 1000);
     }
 
-    function openInvoice(row) {
-        const invoice = getInvoice(row);
-        if (!invoice) return;
-
+    function openInvoiceData(invoice) {
         releasePdf();
         const documentNumber = invoice.documentType === "receipt"
             ? invoice.receiptNumber || invoice.number
@@ -174,6 +170,12 @@
         pdfFrame.src = currentPdfUrl;
         downloadLink.href = currentPdfUrl;
         invoiceDialog.showModal();
+    }
+
+    function openInvoice(row) {
+        const invoice = getInvoice(row);
+        if (!invoice) return;
+        openInvoiceData(invoice);
     }
 
     function decorateRows() {
@@ -192,20 +194,26 @@
 
     invoiceDialog.addEventListener("close", releasePdf);
 
-    invoiceRows.addEventListener("click", function (event) {
-        const row = event.target.closest("tr[data-invoice-pdf]");
-        if (!row || event.target.closest('input[type="checkbox"], .row-menu')) return;
-        if (event.target.closest("a")) event.preventDefault();
-        openInvoice(row);
-    });
+    window.finoraInvoicePdf = {
+        open: openInvoiceData
+    };
 
-    invoiceRows.addEventListener("keydown", function (event) {
-        const row = event.target.closest("tr[data-invoice-pdf]");
-        if (event.target !== row || (event.key !== "Enter" && event.key !== " ")) return;
-        event.preventDefault();
-        openInvoice(row);
-    });
+    if (invoiceRows) {
+        invoiceRows.addEventListener("click", function (event) {
+            const row = event.target.closest("tr[data-invoice-pdf]");
+            if (!row || event.target.closest('input[type="checkbox"], .row-menu')) return;
+            if (event.target.closest("a")) event.preventDefault();
+            openInvoice(row);
+        });
 
-    decorateRows();
-    new MutationObserver(decorateRows).observe(invoiceRows, { childList: true });
+        invoiceRows.addEventListener("keydown", function (event) {
+            const row = event.target.closest("tr[data-invoice-pdf]");
+            if (event.target !== row || (event.key !== "Enter" && event.key !== " ")) return;
+            event.preventDefault();
+            openInvoice(row);
+        });
+
+        decorateRows();
+        new MutationObserver(decorateRows).observe(invoiceRows, { childList: true });
+    }
 })();

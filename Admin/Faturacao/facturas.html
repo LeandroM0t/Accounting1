@@ -108,7 +108,23 @@
             <div><h1>Facturas</h1><p>Crie, acompanhe e gerencie todas as suas facturas num só lugar.</p></div>
             <div class="heading-actions">
               <button class="button button-secondary" id="exportInvoices" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 17v3h14v-3" /></svg>Exportar</button>
-              <button class="button button-primary" id="createInvoiceButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Criar factura</button>
+              <details class="invoice-create-dropdown" data-requires-permission="invoices.manage">
+                <summary class="button button-primary">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                  Criar factura
+                  <svg class="dropdown-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+                </summary>
+                <div class="invoice-create-menu">
+                  <button id="createInvoiceButton" type="button">
+                    <span>Criar factura</span>
+                    <small>Abrir o formulário rápido</small>
+                  </button>
+                  <a href="invoice-creation.html">
+                    <span>Criação de facturas</span>
+                    <small>Modelos, ligações e facturas da empresa</small>
+                  </a>
+                </div>
+              </details>
             </div>
           </section>
 

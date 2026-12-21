@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-AO" class="auth-pending">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Criação de facturas | Finora</title>
+    <link rel="icon" type="image/png" href="../../Login/assets/finora-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/dashboard.css" />
+    <link rel="stylesheet" href="assets/invoice-creation.css" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css" />
+    <script src="../../Assets/auth-client.js" defer></script>
+    <script src="assets/js/auth-guard.js" defer></script>
+    <script src="../../Assets/app-controls.js" defer></script>
+    <script src="assets/js/sidebar.js" defer></script>
+    <script src="assets/js/invoice-viewer.js?v=2" defer></script>
+    <script src="assets/js/invoice-creation.js" defer></script>
+  </head>
+  <body>
+    <div class="dashboard-shell invoice-creation-page">
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="dashboard-main">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Abrir menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div class="breadcrumbs"><a href="dashboard.html">Faturação</a><span class="crumb-separator">›</span><a href="facturas.html">Facturas</a><span class="crumb-separator">›</span><strong>Criação de facturas</strong></div>
+        </header>
+        <main class="page-content">
+          <section class="page-heading">
+            <div>
+              <h1>Criação de facturas</h1>
+              <p>Carregue modelos, ligue-os às facturas e consulte os documentos da empresa actual.</p>
+            </div>
+            <a class="button button-primary" href="invoice-builder.html" data-requires-permission="invoices.manage">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Criar factura
+            </a>
+          </section>
+          <div class="invoice-creation-grid">
+            <section class="panel invoice-template-panel" aria-labelledby="templatePanelTitle">
+              <label class="template-upload" for="invoiceTemplateUpload" data-requires-permission="invoices.manage">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4h14v-4" /></svg>
+                <strong>Carregar modelo de factura</strong>
+                <p>HTML, PDF, Word ou ficheiro JSON. O modelo fica associado à empresa actual.</p>
+                <span class="button button-secondary">Escolher ficheiro</span>
+                <input id="invoiceTemplateUpload" type="file" accept=".html,.htm,.pdf,.doc,.docx,.json,.txt" />
+              </label>
+              <div class="template-list">
+                <div class="template-list-heading">
+                  <h2 id="templatePanelTitle">Modelos da empresa</h2>
+                  <span class="count-badge" id="templateCount">0</span>
+                </div>
+                <div class="template-grid" id="templateGrid"></div>
+              </div>
+            </section>
+            <section class="panel invoice-created-panel" aria-labelledby="createdInvoicesTitle">
+              <div class="invoice-created-heading">
+                <div>
+                  <h2 id="createdInvoicesTitle">Facturas criadas pela empresa</h2>
+                  <p id="createdInvoicesDescription">Facturas associadas à empresa actual.</p>
+                </div>
+                <button class="button button-secondary" id="refreshCreatedInvoices" type="button">Actualizar</button>
+              </div>
+              <div class="table-scroll">
+                <table class="created-invoices-table">
+                  <thead><tr><th>Factura</th><th>Cliente</th><th>Total</th><th>Estado</th><th>Emissão</th><th>Vencimento</th></tr></thead>
+                  <tbody id="createdInvoiceRows"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+          <p class="invoice-creation-toast" id="invoiceCreationToast" role="status" aria-live="polite"></p>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

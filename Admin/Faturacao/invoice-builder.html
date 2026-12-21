@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-AO" class="auth-pending">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Criar factura | Finora</title>
+    <link rel="icon" type="image/png" href="../../Login/assets/finora-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/dashboard.css" />
+    <link rel="stylesheet" href="assets/invoice-creation.css" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css" />
+    <script src="../../Assets/auth-client.js" defer></script>
+    <script src="assets/js/auth-guard.js" defer></script>
+    <script src="../../Assets/app-controls.js" defer></script>
+    <script src="assets/js/sidebar.js" defer></script>
+    <script src="assets/js/invoice-builder.js" defer></script>
+  </head>
+  <body>
+    <div class="dashboard-shell invoice-builder-page">
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="dashboard-main">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Abrir menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div class="breadcrumbs"><a href="dashboard.html">Faturação</a><span class="crumb-separator">›</span><a href="invoice-creation.html">Criação de facturas</a><span class="crumb-separator">›</span><strong>Criar factura</strong></div>
+        </header>
+        <main class="page-content">
+          <section class="page-heading">
+            <div>
+              <h1>Criar factura</h1>
+              <p>Selecione um modelo, ligue o endereço do modelo e preencha os dados da factura.</p>
+            </div>
+            <a class="button button-secondary" href="invoice-creation.html">Voltar à criação</a>
+          </section>
+          <div class="invoice-builder-layout">
+            <form class="panel invoice-builder-form" id="invoiceBuilderForm">
+              <h2>Dados da factura</h2>
+              <p>Os dados serão associados à empresa actual.</p>
+              <div class="builder-form-grid">
+                <label class="field-full">Cliente *
+                  <select id="builderClient" required><option value="">Seleccione um cliente</option></select>
+                </label>
+                <label>Número da factura
+                  <input id="builderInvoiceNumber" readonly />
+                </label>
+                <label>Moeda
+                  <select id="builderCurrency"><option value="Kz">Kz — Kwanza</option><option value="USD">USD — Dólar</option><option value="EUR">EUR — Euro</option></select>
+                </label>
+                <label>Data de emissão *
+                  <input id="builderIssueDate" type="date" required />
+                </label>
+                <label>Data de vencimento *
+                  <input id="builderDueDate" type="date" required />
+                </label>
+              </div>
+              <div class="builder-items" id="builderItems">
+                <div class="builder-item">
+                  <input class="builder-item-name" aria-label="Produto ou serviço" value="Serviços de faturação" required />
+                  <input class="builder-item-quantity" aria-label="Quantidade" type="number" min="1" step="1" value="1" required />
+                  <input class="builder-item-price" aria-label="Preço" type="number" min="0" step="0.01" value="0" required />
+                </div>
+              </div>
+              <div class="builder-actions">
+                <button class="button button-secondary" id="addBuilderItem" type="button">Adicionar linha</button>
+                <button class="button button-primary" type="submit">Criar factura</button>
+              </div>
+            </form>
+            <aside class="panel template-links-panel" aria-labelledby="templateLinksTitle">
+              <h2 id="templateLinksTitle">Ligações de modelos</h2>
+              <p>Associe um modelo carregado a uma ligação ou endereço externo.</p>
+              <form class="template-link-form" id="templateLinkForm">
+                <label>Modelo
+                  <select id="templateLinkTemplate" required><option value="">Seleccione um modelo</option></select>
+                </label>
+                <label>Nome da ligação
+                  <input id="templateLinkName" maxlength="120" placeholder="Ex.: Modelo padrão" required />
+                </label>
+                <label>Link do modelo
+                  <input id="templateLinkUrl" type="url" placeholder="https://" required />
+                </label>
+                <button class="button button-primary" type="submit">Criar ligação</button>
+              </form>
+              <div class="template-link-list" id="templateLinkList"></div>
+            </aside>
+          </div>
+          <p class="invoice-creation-toast" id="invoiceBuilderToast" role="status" aria-live="polite"></p>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
