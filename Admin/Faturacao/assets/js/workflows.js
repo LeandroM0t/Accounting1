@@ -262,5 +262,5 @@
     });
     window.addEventListener("finora:workflow-run", render);
 
-    render();
+    engine.ready.then(render).catch((error) => showToast(error.message));
 })();

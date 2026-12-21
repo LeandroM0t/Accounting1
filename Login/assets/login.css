@@ -678,6 +678,19 @@ a:hover {
     background: var(--primary-dark-b);
 }
 
+.local-access-button {
+    background: #e6f7f1;
+    color: #008f70;
+}
+
+.local-access-button:hover {
+    background: #d5f1e9;
+}
+
+.local-access-button[hidden] {
+    display: none;
+}
+
 .login-button:active {
     transform: translateY(1px);
 }

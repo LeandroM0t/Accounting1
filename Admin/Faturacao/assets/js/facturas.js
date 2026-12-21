@@ -15,7 +15,7 @@ const invoiceDiscount = document.getElementById("invoiceDiscount");
 let activeStatus = "all";
 let activeDateRange = null;
 let toastTimer;
-const totalInvoiceCount = 151;
+let totalInvoiceCount = 0;
 
 function showToast(message) {
     pageToast.textContent = message;
@@ -61,6 +61,88 @@ function formatInvoiceAmount(amount) {
     });
 }
 
+function createInvoiceRow(invoice) {
+    const row = document.createElement("tr");
+    row.dataset.status = invoice.status;
+    row.dataset.dueDate = invoice.dueDate;
+
+    const checkboxCell = document.createElement("td");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.setAttribute("aria-label", `Seleccionar ${invoice.invoiceNumber}`);
+    checkboxCell.append(checkbox);
+
+    const numberCell = document.createElement("td");
+    const numberText = document.createElement("strong");
+    numberText.textContent = invoice.invoiceNumber;
+    numberCell.append(numberText);
+
+    const clientCell = document.createElement("td");
+    const client = document.createElement("span");
+    client.className = "client-cell";
+    const avatar = document.createElement("i");
+    const initials = (invoice.clientName || "")
+        .split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toLocaleUpperCase();
+    avatar.textContent = initials;
+    const details = document.createElement("span");
+    const name = document.createElement("span");
+    name.textContent = invoice.clientName || "";
+    const email = document.createElement("small");
+    email.textContent = invoice.clientEmail || "";
+    details.append(name, email);
+    client.append(avatar, details);
+    clientCell.append(client);
+
+    const amountCell = document.createElement("td");
+    amountCell.className = "amount-cell";
+    amountCell.textContent = `${formatInvoiceAmount(invoice.total)}${invoice.currency}`;
+
+    const statusCell = document.createElement("td");
+    const status = document.createElement("span");
+    const statusClass = {
+        Pago: "paid",
+        Pendente: "pending",
+        Vencido: "overdue",
+        Rascunho: "draft"
+    }[invoice.status] || "pending";
+    status.className = `status-pill status-${statusClass}`;
+    status.textContent = `• ${invoice.status}`;
+    statusCell.append(status);
+
+    const dueDateCell = document.createElement("td");
+    dueDateCell.textContent = new Intl.DateTimeFormat(document.documentElement.lang || "pt-AO", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    }).format(new Date(invoice.dueDate));
+
+    const actionCell = document.createElement("td");
+    const action = document.createElement("a");
+    action.href = `#invoice-${invoice.invoiceNumber.split("-").pop()}`;
+    action.textContent = "Visualizar factura";
+    actionCell.append(action);
+
+    const menuCell = document.createElement("td");
+    const menu = document.createElement("button");
+    menu.className = "row-menu";
+    menu.type = "button";
+    menu.setAttribute("aria-label", `Mais opções para ${invoice.invoiceNumber}`);
+    menu.textContent = "···";
+    menuCell.append(menu);
+
+    row.append(checkboxCell, numberCell, clientCell, amountCell, statusCell,
+        dueDateCell, actionCell, menuCell);
+    return row;
+}
+
+async function loadInvoices() {
+    const response = await window.finoraApi.request("/invoices");
+    const invoices = response.data;
+    invoiceRows.replaceChildren(...invoices.map(createInvoiceRow));
+    totalInvoiceCount = invoices.length;
+    filterInvoices();
+}
+
 function updateInvoiceTotals() {
     const subtotal = [...invoiceItems.querySelectorAll(".invoice-item-row")].reduce(
         function (sum, item) {
@@ -96,19 +178,14 @@ function updateInvoiceNumber() {
         `INV-${new Date().getFullYear()}-${nextNumber}`;
 }
 
-function populateInvoiceClients() {
-    const clients = new Map();
-    invoiceRows.querySelectorAll(".client-cell").forEach(function (client) {
-        const details = client.querySelector("span");
-        const name = details.childNodes[0].textContent.trim();
-        const email = details.querySelector("small").textContent.trim();
-        if (email) clients.set(email, name);
-    });
-
+async function populateInvoiceClients() {
+    const response = await window.finoraApi.request("/clients");
     invoiceClient.replaceChildren(new Option("Seleccione um cliente", ""));
-    clients.forEach(function (name, email) {
-        const option = new Option(`${name} (${email})`, email);
-        option.dataset.clientName = name;
+    response.data.forEach(function (client) {
+        const option = new Option(`${client.name} (${client.email || ""})`, String(client.id));
+        option.dataset.clientName = client.name;
+        option.dataset.clientEmail = client.email || "";
+        option.dataset.clientId = String(client.id);
         invoiceClient.add(option);
     });
 }
@@ -120,13 +197,13 @@ function updateInvoiceItemButtons() {
     });
 }
 
-function prepareInvoiceForm() {
+async function prepareInvoiceForm() {
     invoiceForm.reset();
     invoiceItems.querySelectorAll(".invoice-item-row").forEach(function (row, index) {
         if (index > 0) row.remove();
     });
     updateInvoiceItemButtons();
-    populateInvoiceClients();
+    await populateInvoiceClients();
     updateInvoiceNumber();
     invoiceDueDate.setCustomValidity("");
 
@@ -143,9 +220,13 @@ function prepareInvoiceForm() {
     updateInvoiceTotals();
 }
 
-document.getElementById("createInvoiceButton").addEventListener("click", function () {
-    prepareInvoiceForm();
-    invoiceDialog.showModal();
+document.getElementById("createInvoiceButton").addEventListener("click", async function () {
+    try {
+        await prepareInvoiceForm();
+        invoiceDialog.showModal();
+    } catch (error) {
+        showToast(error.message);
+    }
 });
 
 document.getElementById("closeInvoiceDialog").addEventListener("click", function () {
@@ -198,95 +279,41 @@ invoiceDueDate.addEventListener("change", function () {
     );
 });
 
-invoiceForm.addEventListener("submit", function (event) {
+invoiceForm.addEventListener("submit", async function (event) {
     if (event.submitter?.id !== "saveInvoice") return;
     event.preventDefault();
     if (!invoiceForm.reportValidity()) return;
 
     const selectedClient = invoiceClient.selectedOptions[0];
-    const clientName = selectedClient.dataset.clientName;
-    const email = selectedClient.value;
-    const amount = Number(
-        document.getElementById("invoiceTotal").textContent.replace(/[^\d.-]/g, "")
-    );
     const currency = invoiceCurrency.value;
     const invoiceNumber = document.getElementById("invoiceNumber").value;
-    const initials = clientName
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0].toLocaleUpperCase())
-        .join("");
-    const row = document.createElement("tr");
-    row.dataset.status = "Pendente";
-    row.dataset.dueDate = invoiceDueDate.value;
-
-    const checkboxCell = document.createElement("td");
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.setAttribute("aria-label", `Seleccionar ${invoiceNumber}`);
-    checkboxCell.append(checkbox);
-
-    const numberCell = document.createElement("td");
-    const numberText = document.createElement("strong");
-    numberText.textContent = invoiceNumber;
-    numberCell.append(numberText);
-
-    const clientCell = document.createElement("td");
-    const client = document.createElement("span");
-    client.className = "client-cell";
-    const avatar = document.createElement("i");
-    avatar.textContent = initials;
-    const details = document.createElement("span");
-    const name = document.createElement("span");
-    name.textContent = clientName;
-    const emailText = document.createElement("small");
-    emailText.textContent = email;
-    details.append(name, emailText);
-    client.append(avatar, details);
-    clientCell.append(client);
-
-    const amountCell = document.createElement("td");
-    amountCell.className = "amount-cell";
-    amountCell.textContent = `${formatInvoiceAmount(amount)}${currency}`;
-
-    const statusCell = document.createElement("td");
-    const status = document.createElement("span");
-    status.className = "status-pill status-pending";
-    status.textContent = "• Pendente";
-    statusCell.append(status);
-
-    const dueDateCell = document.createElement("td");
-    dueDateCell.textContent = new Intl.DateTimeFormat(document.documentElement.lang || "pt-AO", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-    }).format(new Date(`${invoiceDueDate.value}T00:00:00`));
-
-    const actionCell = document.createElement("td");
-    const action = document.createElement("a");
-    action.href = `#invoice-${invoiceNumber.split("-").pop()}`;
-    action.textContent = "Visualizar factura";
-    actionCell.append(action);
-
-    const menuCell = document.createElement("td");
-    const menu = document.createElement("button");
-    menu.className = "row-menu";
-    menu.type = "button";
-    menu.setAttribute("aria-label", `Mais opções para ${invoiceNumber}`);
-    menu.textContent = "···";
-    menuCell.append(menu);
-
-    row.append(
-        checkboxCell,
-        numberCell,
-        clientCell,
-        amountCell,
-        statusCell,
-        dueDateCell,
-        actionCell,
-        menuCell
-    );
-    invoiceRows.prepend(row);
+    const items = [...invoiceItems.querySelectorAll(".invoice-item-row")].map((item) => ({
+        productId: null,
+        description: item.querySelector(".item-name").value.trim(),
+        quantity: Number(item.querySelector(".item-quantity").value),
+        unitPrice: Number(item.querySelector(".item-price").value)
+    }));
+    const request = {
+        invoiceNumber,
+        clientId: Number(selectedClient.dataset.clientId),
+        issueDate: invoiceIssueDate.value,
+        dueDate: invoiceDueDate.value,
+        status: "Pendente",
+        currency,
+        taxRate: Number(document.getElementById("invoiceTax").value),
+        discount: Number(invoiceDiscount.value) || 0,
+        items
+    };
+    try {
+        const response = await window.finoraApi.request("/invoices", {
+            method: "POST",
+            body: JSON.stringify(request)
+        });
+        invoiceRows.prepend(createInvoiceRow(response.data));
+    } catch (error) {
+        showToast(error.message);
+        return;
+    }
     invoiceDialog.close();
     filterInvoices();
     const emailNotice = invoiceForm.querySelector('[name="sendEmail"]').checked
@@ -294,6 +321,8 @@ invoiceForm.addEventListener("submit", function (event) {
         : "";
     showToast(`Factura ${invoiceNumber} adicionada à lista.${emailNotice}`);
 });
+
+window.finoraAuth.ready.then(loadInvoices).catch((error) => showToast(error.message));
 
 document.querySelectorAll(".tab-button").forEach(function (button) {
     button.addEventListener("click", function () {

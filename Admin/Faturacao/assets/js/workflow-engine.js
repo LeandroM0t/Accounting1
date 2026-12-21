@@ -1,5 +1,4 @@
 (() => {
-    const storageKey = "finora-workflows-v1";
     const validTriggers = new Set([
         "invoice.created",
         "invoice.overdue",
@@ -12,17 +11,11 @@
         return { workflows: [], runs: [], tasks: [], notifications: [] };
     }
 
-    function readState() {
-        const stored = window.localStorage.getItem(storageKey);
-        if (!stored) return emptyState();
+    let currentState = emptyState();
 
-        let state;
-        try {
-            state = JSON.parse(stored);
-        } catch {
-            throw new Error("Os dados guardados dos workflows estão inválidos.");
-        }
-
+    async function readState() {
+        const response = await window.finoraApi.request("/workflows");
+        const state = response.data;
         if (
             !state ||
             !Array.isArray(state.workflows) ||
@@ -32,12 +25,20 @@
         ) {
             throw new Error("Os dados guardados dos workflows estão incompletos.");
         }
-
+        currentState = state;
         return state;
     }
 
-    function writeState(state) {
-        window.localStorage.setItem(storageKey, JSON.stringify(state));
+    async function writeState(state) {
+        await window.finoraApi.request("/workflows", {
+            method: "PUT",
+            body: JSON.stringify(state)
+        });
+        currentState = state;
+    }
+
+    async function loadState() {
+        await readState();
     }
 
     async function recordHistory(action, resourceId) {
@@ -142,7 +143,7 @@
             throw new Error("Uma das acções seleccionadas não é válida.");
         }
 
-        const state = readState();
+        const state = await readState();
         const existing = state.workflows.find((workflow) => workflow.id === values.id);
         const workflow = {
             id: existing ? existing.id : createId("workflow"),
@@ -163,43 +164,43 @@
         } else {
             state.workflows.unshift(workflow);
         }
-        writeState(state);
+        await writeState(state);
         await recordHistory(existing ? "workflow.updated" : "workflow.created", workflow.id);
         return workflow;
     }
 
     async function toggleWorkflow(id) {
-        const state = readState();
+        const state = await readState();
         const workflow = state.workflows.find((item) => item.id === id);
         if (!workflow) throw new Error("Não foi possível encontrar este workflow.");
         workflow.enabled = !workflow.enabled;
         workflow.updatedAt = new Date().toISOString();
-        writeState(state);
+        await writeState(state);
         await recordHistory(workflow.enabled ? "workflow.activated" : "workflow.paused", workflow.id);
         return workflow;
     }
 
     async function deleteWorkflow(id) {
-        const state = readState();
+        const state = await readState();
         const originalLength = state.workflows.length;
         const workflow = state.workflows.find((item) => item.id === id);
         state.workflows = state.workflows.filter((workflow) => workflow.id !== id);
         if (state.workflows.length === originalLength) {
             throw new Error("Não foi possível encontrar este workflow.");
         }
-        writeState(state);
+        await writeState(state);
         await recordHistory("workflow.deleted", workflow.id);
     }
 
     async function execute(workflow, event, isTest) {
-        const state = readState();
+        const state = await readState();
         const current = state.workflows.find((item) => item.id === workflow.id);
         if (!current) throw new Error("Não foi possível encontrar este workflow.");
 
         if (!matchesCondition(current, event)) {
             if (isTest) {
                 recordRun(state, current, event, "As condições não foram cumpridas.", true);
-                writeState(state);
+                await writeState(state);
                 await recordHistory("workflow.tested", current.id);
             }
             return { matched: false };
@@ -207,14 +208,14 @@
 
         const result = performActions(state, current, event, isTest);
         const run = recordRun(state, current, event, result, isTest);
-        writeState(state);
+        await writeState(state);
         await recordHistory(isTest ? "workflow.tested" : "workflow.executed", current.id);
         window.dispatchEvent(new CustomEvent("finora:workflow-run", { detail: run }));
         return { matched: true, result };
     }
 
     async function runTest(id) {
-        const state = readState();
+        const state = await readState();
         const workflow = state.workflows.find((item) => item.id === id);
         if (!workflow) throw new Error("Não foi possível encontrar este workflow.");
 
@@ -234,7 +235,7 @@
 
     async function dispatch(trigger, event) {
         if (!validTriggers.has(trigger)) return [];
-        const state = readState();
+        const state = await readState();
         const outcomes = [];
 
         state.workflows.forEach(function (workflow) {
@@ -251,13 +252,13 @@
             outcomes.push(recordRun(state, workflow, event, result, false));
         });
 
-        if (outcomes.length > 0) writeState(state);
+        if (outcomes.length > 0) await writeState(state);
         else {
             const hasNewProcessedEvent = state.workflows.some((workflow) =>
                 workflow.processedEvents &&
                 workflow.processedEvents.includes(`${trigger}:${event.eventId || event.id || event.invoiceNumber || event.email}`)
             );
-            if (hasNewProcessedEvent) writeState(state);
+            if (hasNewProcessedEvent) await writeState(state);
         }
         await Promise.all(outcomes.map((run) => recordHistory("workflow.executed", run.workflowId)));
         outcomes.forEach((run) => {
@@ -267,16 +268,17 @@
     }
 
     async function completeTask(id) {
-        const state = readState();
+        const state = await readState();
         const task = state.tasks.find((item) => item.id === id);
         if (!task) throw new Error("Não foi possível encontrar esta tarefa.");
         task.completedAt = new Date().toISOString();
-        writeState(state);
+        await writeState(state);
         await recordHistory("workflow.task.completed", task.id);
     }
 
     window.FinoraWorkflowEngine = {
-        getState: readState,
+        ready: window.finoraAuth.ready.then(loadState),
+        getState: () => currentState,
         saveWorkflow,
         toggleWorkflow,
         deleteWorkflow,

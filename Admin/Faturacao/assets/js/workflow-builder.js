@@ -675,9 +675,5 @@
 
     makePalette();
     updateZoom();
-    try {
-        loadExisting();
-    } catch (error) {
-        showToast(error.message);
-    }
+    engine.ready.then(loadExisting).catch((error) => showToast(error.message));
 })();

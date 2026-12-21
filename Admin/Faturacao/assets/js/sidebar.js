@@ -460,6 +460,13 @@ if (sidebar && dashboardShell) {
 
     window.finoraAuth?.ready.then(function (user) {
         if (!user) return;
+        if (user.companyName) {
+            document.querySelectorAll(".company-info strong").forEach((node) => {
+                node.textContent = user.companyName;
+            });
+            document.getElementById("companySwitcher")
+                ?.setAttribute("aria-label", `Empresa atual: ${user.companyName}`);
+        }
         window.finoraAuth.applyPermissions(sidebar);
         document.querySelectorAll(".nav-group, .settings-menu").forEach((group) => {
             const links = [...group.querySelectorAll("[data-page]")];

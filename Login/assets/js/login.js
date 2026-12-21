@@ -81,6 +81,7 @@ loginForm.addEventListener("submit", async function (event) {
             method: "POST",
             body: JSON.stringify({ email, password }),
         });
+
         redirectAfterLogin(response.user);
     } catch (error) {
         showMessage(loginMessage, error.message);
