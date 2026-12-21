@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/dashboard.css" />
-    <link rel="stylesheet" href="assets/subscriptions.css?v=25" />
-    <link rel="stylesheet" href="../../Assets/app-controls.css" />
+    <link rel="stylesheet" href="assets/dashboard.css?v=32" />
+    <link rel="stylesheet" href="assets/subscriptions.css?v=36" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css?v=9" />
     <script src="../../Assets/auth-client.js" defer></script>
     <script src="assets/js/auth-guard.js" defer></script>
-    <script src="../../Assets/app-controls.js" defer></script>
-    <script src="assets/js/sidebar.js" defer></script>
-    <script src="assets/js/subscricoes.js?v=24" defer></script>
+    <script src="../../Assets/app-controls.js?v=2" defer></script>
+    <script src="assets/js/sidebar.js?v=3" defer></script>
+    <script src="assets/js/subscricoes.js?v=32" defer></script>
   </head>
   <body>
     <div class="dashboard-shell">
@@ -42,19 +42,60 @@
             </div>
             <div class="package-grid">
               <article class="package-card" data-package="Starter" tabindex="0" role="button" aria-label="Ver detalhes do pacote Starter">
-                <span class="package-tier">Essencial</span><h3>Starter</h3><p>Para pequenas equipas que estão a começar.</p>
-                <strong>15,000 Kz <small>/ mês</small></strong>
-                <ul><li>Até 5 utilizadores</li><li>1 empresa</li><li>Faturação e clientes</li><li>Suporte por e-mail</li></ul>
+                <div class="package-card-inner">
+                  <div class="package-card-face package-card-front">
+                    <span class="package-tier">Essencial</span><h3>Starter</h3><p>Para pequenas equipas que estão a começar.</p>
+                    <strong>15,000 Kz <small>/ mês</small></strong>
+                    <ul><li>Até 5 utilizadores</li><li>1 empresa</li><li>Faturação e clientes</li><li>Suporte por e-mail</li></ul>
+                  </div>
+                  <div class="package-card-face package-card-back">
+                    <span class="package-tier">Detalhes</span><h3>Starter</h3><p class="package-back-description"></p>
+                    <div class="package-back-grid"><ul class="package-back-benefits"></ul><ul class="package-back-features"></ul><ul class="package-back-limitations"></ul></div>
+                    <button class="package-card-close" type="button">Voltar</button>
+                  </div>
+                </div>
               </article>
               <article class="package-card package-featured" data-package="Profissional" tabindex="0" role="button" aria-label="Ver detalhes do pacote Profissional">
-                <span class="package-tier">Mais escolhido</span><h3>Profissional</h3><p>Para operações com várias áreas e maior controlo.</p>
-                <strong>35,000 Kz <small>/ mês</small></strong>
-                <ul><li>Até 25 utilizadores</li><li>Até 5 empresas</li><li>Todos os departamentos</li><li>Relatórios e histórico</li></ul>
+                <div class="package-card-inner">
+                  <div class="package-card-face package-card-front">
+                    <span class="package-tier">Mais escolhido</span><h3>Profissional</h3><p>Para operações com várias áreas e maior controlo.</p>
+                    <strong>35,000 Kz <small>/ mês</small></strong>
+                    <ul><li>Até 25 utilizadores</li><li>Até 5 empresas</li><li>Todos os departamentos</li><li>Relatórios e histórico</li></ul>
+                  </div>
+                  <div class="package-card-face package-card-back">
+                    <span class="package-tier">Detalhes</span><h3>Profissional</h3><p class="package-back-description"></p>
+                    <div class="package-back-grid"><ul class="package-back-benefits"></ul><ul class="package-back-features"></ul><ul class="package-back-limitations"></ul></div>
+                    <button class="package-card-close" type="button">Voltar</button>
+                  </div>
+                </div>
               </article>
               <article class="package-card" data-package="Empresa" tabindex="0" role="button" aria-label="Ver detalhes do pacote Empresa">
-                <span class="package-tier">Avançado</span><h3>Empresa</h3><p>Para estruturas maiores com necessidades completas.</p>
-                <strong>75,000 Kz <small>/ mês</small></strong>
-                <ul><li>Utilizadores ilimitados</li><li>Empresas ilimitadas</li><li>Todos os módulos</li><li>Suporte prioritário</li></ul>
+                <div class="package-card-inner">
+                  <div class="package-card-face package-card-front">
+                    <span class="package-tier">Avançado</span><h3>Empresa</h3><p>Para estruturas maiores com necessidades completas.</p>
+                    <strong>75,000 Kz <small>/ mês</small></strong>
+                    <ul><li>Utilizadores ilimitados</li><li>Empresas ilimitadas</li><li>Todos os módulos</li><li>Suporte prioritário</li></ul>
+                  </div>
+                  <div class="package-card-face package-card-back">
+                    <span class="package-tier">Detalhes</span><h3>Empresa</h3><p class="package-back-description"></p>
+                    <div class="package-back-grid"><ul class="package-back-benefits"></ul><ul class="package-back-features"></ul><ul class="package-back-limitations"></ul></div>
+                    <button class="package-card-close" type="button">Voltar</button>
+                  </div>
+                </div>
+              </article>
+              <article class="package-card" data-package="Corporativo" tabindex="0" role="button" aria-label="Ver detalhes do pacote Corporativo">
+                <div class="package-card-inner">
+                  <div class="package-card-face package-card-front">
+                    <span class="package-tier">Elite</span><h3>Corporativo</h3><p>Para grupos com várias unidades e controlo centralizado.</p>
+                    <strong>150,000 Kz <small>/ mês</small></strong>
+                    <ul><li>Até 100 utilizadores</li><li>Até 20 empresas</li><li>Controlo centralizado</li><li>Onboarding dedicado</li></ul>
+                  </div>
+                  <div class="package-card-face package-card-back">
+                    <span class="package-tier">Detalhes</span><h3>Corporativo</h3><p class="package-back-description"></p>
+                    <div class="package-back-grid"><ul class="package-back-benefits"></ul><ul class="package-back-features"></ul><ul class="package-back-limitations"></ul></div>
+                    <button class="package-card-close" type="button">Voltar</button>
+                  </div>
+                </div>
               </article>
             </div>
           </section>
@@ -97,7 +138,7 @@
             <label><input type="checkbox" name="subscriptionDepartment" value="Logística" /> Logística</label>
             <label><input type="checkbox" name="subscriptionDepartment" value="Recursos Humanos" /> Recursos Humanos</label>
           </fieldset>
-          <label class="invoice-field"><span class="invoice-field-label">Pacote *</span><select id="subscriptionPackage" required><option value="">Seleccione um pacote</option><option value="Starter">Starter — 15,000 Kz</option><option value="Profissional">Profissional — 35,000 Kz</option><option value="Empresa">Empresa — 75,000 Kz</option></select></label>
+          <label class="invoice-field"><span class="invoice-field-label">Pacote *</span><select id="subscriptionPackage" required><option value="">Seleccione um pacote</option><option value="Starter">Starter — 15,000 Kz</option><option value="Profissional">Profissional — 35,000 Kz</option><option value="Empresa">Empresa — 75,000 Kz</option><option value="Corporativo">Corporativo — 150,000 Kz</option></select></label>
           <label class="invoice-field"><span class="invoice-field-label">Nome do utilizador ou empresa *</span><input id="subscriptionName" maxlength="200" required /></label>
           <label class="invoice-field"><span class="invoice-field-label">Tipo *</span><select id="subscriptionType" required><option value="Utilizador">Utilizador</option><option value="Empresa">Empresa</option></select></label>
           <label class="invoice-field"><span class="invoice-field-label">Estado</span><select id="subscriptionActivity"><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>

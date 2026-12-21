@@ -77,9 +77,11 @@ if (sidebar && dashboardShell) {
         mobileMenu.type = "button";
         mobileMenu.setAttribute("aria-label", "Abrir menu");
         mobileMenu.setAttribute("aria-expanded", "false");
-        mobileMenu.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>';
+        mobileMenu.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h6" /></svg>';
         document.querySelector(".department-topbar")?.prepend(mobileMenu);
     }
+    document.getElementById("mobileMenu").innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h6" /></svg>';
     sidebar.innerHTML = `
         <div class="sidebar-header">
           <a class="brand" href="${isAdminRootPage ? "../Index.html" : "../../Index.html"}" aria-label="Finora - início">
@@ -87,7 +89,7 @@ if (sidebar && dashboardShell) {
             <img class="brand-wordmark" src="../../Login/assets/finora-wordmark.png" alt="Finora" />
           </a>
           <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Recolher painel" aria-controls="sidebar" aria-expanded="true" title="Recolher painel">
-            <img src="${isAdminRootPage ? "Faturacao/assets/interface.png" : "../Faturacao/assets/interface.png"}" alt="" />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16M14 9l-2 3 2 3" /></svg>
           </button>
         </div>
 
@@ -118,7 +120,7 @@ if (sidebar && dashboardShell) {
           <div class="nav-group" id="clientsGroup">
             <div class="nav-group-heading">
               <a class="nav-link" data-page="clientes" href="clientes.html">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1zM16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5V20h-3" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2" /><path d="M6 16c.7-1.3 1.7-2 3-2s2.3.7 3 2M14 10h4M14 14h4" /></svg>
                 Clientes
               </a>
               <button class="nav-group-toggle" id="clientsMenuToggle" type="button" aria-label="Abrir submenu de clientes" aria-expanded="false" aria-controls="clientsSubmenu">
@@ -226,7 +228,7 @@ if (sidebar && dashboardShell) {
                 <span>Workflow</span>
               </a>
               <a class="settings-submenu-link" data-page="utilizadores" href="${isAdminRootPage ? "utilizadores.html" : "../utilizadores.html"}">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1zM16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5V20h-3" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 2.8 7.8 7 10 4.2-2.2 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
                 <span>Utilizadores e permissões</span>
               </a>
             </div>

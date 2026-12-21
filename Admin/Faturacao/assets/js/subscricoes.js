@@ -38,6 +38,12 @@
             benefits: ["Escala ilimitada", "Controlo empresarial", "Suporte prioritário"],
             features: ["Utilizadores ilimitados", "Empresas ilimitadas", "Todos os módulos", "Suporte prioritário"],
             limitations: ["Requer configuração empresarial", "Pode exigir onboarding dedicado"]
+        },
+        Corporativo: {
+            description: "Escala para grupos com várias unidades, controlo central e acompanhamento dedicado.",
+            benefits: ["Controlo centralizado", "Maior escala", "Onboarding dedicado"],
+            features: ["Até 100 utilizadores", "Até 20 empresas", "Controlo centralizado", "Onboarding dedicado"],
+            limitations: ["Requer aprovação corporativa", "Pode exigir configuração personalizada"]
         }
     };
 
@@ -181,24 +187,98 @@
         dialog.showModal();
     }
 
-    function openPackageDetails(packageName) {
+    function populatePackageCard(card, packageName) {
         const details = packageDetails[packageName];
         if (!details) return;
-        document.getElementById("packageDetailsTitle").textContent = packageName;
-        document.getElementById("packageDetailsDescription").textContent = details.description;
+        card.querySelector(".package-back-description").textContent = details.description;
         [
-            ["packageBenefits", details.benefits],
-            ["packageFeatures", details.features],
-            ["packageLimitations", details.limitations]
+            ["package-back-benefits", details.benefits],
+            ["package-back-features", details.features],
+            ["package-back-limitations", details.limitations]
         ].forEach(([id, values]) => {
-            const list = document.getElementById(id);
+            const list = card.querySelector(`.${id}`);
             list.replaceChildren(...values.map((value) => {
                 const item = document.createElement("li");
                 item.textContent = value;
                 return item;
             }));
         });
-        packageDetailsDialog.showModal();
+    }
+
+    function togglePackageCard(card) {
+        const wasFlipped = card.classList.contains("is-flipped");
+        const packageGrid = card.closest(".package-grid");
+        document.querySelectorAll(".package-card.is-flipped").forEach((openCard) => closePackageCard(openCard));
+        if (!wasFlipped) {
+            populatePackageCard(card, card.dataset.package);
+            const bounds = card.getBoundingClientRect();
+            card.style.setProperty(
+                "--focus-origin-x",
+                `${bounds.left + bounds.width / 2 - window.innerWidth / 2}px`,
+            );
+            card.style.setProperty(
+                "--focus-origin-y",
+                `${bounds.top + bounds.height / 2 - window.innerHeight / 2}px`,
+            );
+            card.classList.add("is-flipped");
+            card.setAttribute("aria-pressed", "true");
+            packageGrid.classList.add("is-focused");
+            document.body.classList.add("package-focus-open");
+        }
+    }
+
+    function finishPackageCardClose(card, packageGrid) {
+        card.classList.remove("is-returning");
+        if (packageGrid?.querySelector(".package-card.is-flipped")) return;
+        packageGrid?.classList.remove("is-focused", "is-closing");
+        document.body.classList.remove("package-focus-open", "package-focus-closing");
+    }
+
+    function closePackageCard(card, restoreFocus = false) {
+        if (!card.classList.contains("is-flipped")) return;
+        const startBounds = card.getBoundingClientRect();
+        const packageGrid = card.closest(".package-grid");
+
+        card.classList.remove("is-flipped");
+        card.setAttribute("aria-pressed", "false");
+        card.style.setProperty("--tilt-x", "0deg");
+        card.style.setProperty("--tilt-y", "0deg");
+
+        if (!packageGrid) {
+            document.body.classList.remove("package-focus-open", "package-focus-closing");
+            return;
+        }
+
+        packageGrid.classList.add("is-closing");
+        document.body.classList.add("package-focus-closing");
+        if (restoreFocus) {
+            card.classList.add("is-returned");
+            card.addEventListener("blur", () => card.classList.remove("is-returned"), { once: true });
+            card.focus();
+        }
+
+        const endBounds = card.getBoundingClientRect();
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reducedMotion || typeof card.animate !== "function") {
+            finishPackageCardClose(card, packageGrid);
+            return;
+        }
+
+        const deltaX = startBounds.left + startBounds.width / 2 - endBounds.left - endBounds.width / 2;
+        const deltaY = startBounds.top + startBounds.height / 2 - endBounds.top - endBounds.height / 2;
+        const scaleX = startBounds.width / endBounds.width;
+        const scaleY = startBounds.height / endBounds.height;
+        const targetTransform = getComputedStyle(card).transform;
+        card.classList.add("is-returning");
+
+        const animation = card.animate(
+            [
+                { transform: `translate(${deltaX}px, ${deltaY}px) scale(${scaleX}, ${scaleY})` },
+                { transform: targetTransform },
+            ],
+            { duration: 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+        animation.addEventListener("finish", () => finishPackageCardClose(card, packageGrid), { once: true });
     }
 
     document.getElementById("openSubscriptionDialog").addEventListener("click", () => {
@@ -298,7 +378,8 @@
     activityFilter.addEventListener("change", render);
     paymentFilter.addEventListener("change", render);
     document.querySelectorAll(".package-card").forEach((card) => {
-        const open = () => openPackageDetails(card.dataset.package);
+        card.setAttribute("aria-pressed", "false");
+        const open = () => togglePackageCard(card);
         card.addEventListener("click", open);
         card.addEventListener("keydown", (event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -306,6 +387,37 @@
                 open();
             }
         });
+        card.querySelector(".package-card-close").addEventListener("click", (event) => {
+            event.stopPropagation();
+            closePackageCard(card, true);
+        });
+        card.addEventListener("pointermove", (event) => {
+            if (card.classList.contains("is-flipped")) return;
+            const rect = card.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            card.style.setProperty("--tilt-x", `${(0.5 - y) * 11}deg`);
+            card.style.setProperty("--tilt-y", `${(x - 0.5) * 11}deg`);
+            card.style.setProperty("--glare-x", `${x * 100}%`);
+            card.style.setProperty("--glare-y", `${y * 100}%`);
+        });
+        card.addEventListener("pointerleave", () => {
+            card.style.setProperty("--tilt-x", "0deg");
+            card.style.setProperty("--tilt-y", "0deg");
+            card.style.setProperty("--glare-x", "50%");
+            card.style.setProperty("--glare-y", "50%");
+        });
+    });
+    document.addEventListener("click", (event) => {
+        if (!document.body.classList.contains("package-focus-open")
+            || event.target.closest(".package-card.is-flipped")) return;
+        document.querySelectorAll(".package-card.is-flipped").forEach((openCard) => closePackageCard(openCard));
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !document.body.classList.contains("package-focus-open")) return;
+        const focusedCard = document.querySelector(".package-card.is-flipped");
+        if (!focusedCard) return;
+        closePackageCard(focusedCard, true);
     });
     render();
 })();

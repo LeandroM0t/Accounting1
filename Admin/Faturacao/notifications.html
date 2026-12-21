@@ -9,13 +9,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/dashboard.css" />
-    <link rel="stylesheet" href="../../Assets/app-controls.css" />
+    <link rel="stylesheet" href="assets/dashboard.css?v=5" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css?v=9" />
     <script src="../../Assets/auth-client.js" defer></script>
     <script src="assets/js/auth-guard.js" defer></script>
-    <script src="../../Assets/app-controls.js" defer></script>
-    <script src="assets/js/sidebar.js" defer></script>
-    <script src="assets/js/notifications.js" defer></script>
+    <script src="../../Assets/app-controls.js?v=2" defer></script>
+    <script src="assets/js/sidebar.js?v=3" defer></script>
+    <script src="assets/js/notifications.js?v=2" defer></script>
   </head>
   <body>
     <div class="dashboard-shell notifications-page">
@@ -41,10 +41,17 @@
                 <button class="notification-filter" type="button" data-filter="unread" aria-pressed="false">Não lidas</button>
                 <button class="notification-filter" type="button" data-filter="read" aria-pressed="false">Lidas</button>
               </div>
-              <button class="notification-mark-all" id="markAllNotificationsRead" type="button">Marcar todas como lidas</button>
+              <div class="notification-toolbar-actions">
+                <button class="notification-mark-all" id="markAllNotificationsRead" type="button">Marcar todas como lidas</button>
+                <button class="button button-primary" id="openNotificationComposer" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.2 18-3.4-7.4L3 10.2 21 3Z" /><path d="m10.4 13.6 4.8-4.8" /></svg>
+                  Enviar mensagem
+                </button>
+              </div>
             </div>
+            <p class="notification-action-feedback" id="notificationActionFeedback" role="status" aria-live="polite"></p>
             <div class="notification-list" id="notificationList" aria-live="polite">
-              <article class="notification-card is-unread" data-notification data-read="false">
+              <article class="notification-card is-unread" data-notification data-notification-id="invoice-due" data-read="false">
                 <span class="notification-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 12h7M9 16h7" /></svg></span>
                 <div class="notification-card-copy">
                   <h2>Factura próxima do vencimento</h2>
@@ -52,8 +59,9 @@
                   <time class="notification-card-meta">Hoje, 09:42</time>
                 </div>
                 <span class="notification-card-status">Não lida</span>
+                <button class="notification-mark-read" type="button" data-mark-read>Marcar como lida</button>
               </article>
-              <article class="notification-card is-unread" data-notification data-read="false">
+              <article class="notification-card is-unread" data-notification data-notification-id="payment-recorded" data-read="false">
                 <span class="notification-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></svg></span>
                 <div class="notification-card-copy">
                   <h2>Pagamento registado</h2>
@@ -61,8 +69,9 @@
                   <time class="notification-card-meta">Ontem, 15:18</time>
                 </div>
                 <span class="notification-card-status">Não lida</span>
+                <button class="notification-mark-read" type="button" data-mark-read>Marcar como lida</button>
               </article>
-              <article class="notification-card" data-notification data-read="true">
+              <article class="notification-card" data-notification data-notification-id="weekly-summary" data-read="true">
                 <span class="notification-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H7" /></svg></span>
                 <div class="notification-card-copy">
                   <h2>Resumo de pagamentos disponível</h2>
@@ -70,13 +79,58 @@
                   <time class="notification-card-meta">2 de Dezembro, 08:30</time>
                 </div>
                 <span class="notification-card-status">Lida</span>
+                <button class="notification-mark-read" type="button" data-mark-read hidden>Marcar como lida</button>
               </article>
               <p class="notification-empty" id="notificationEmpty" hidden>Não existem notificações nesta categoria.</p>
             </div>
-            <p class="notification-demo-note">Exemplos demonstrativos. A ligação às notificações reais será adicionada numa próxima etapa.</p>
+            <section class="notification-outbox" aria-labelledby="notificationOutboxTitle">
+              <h2 id="notificationOutboxTitle">Mensagens desta sessão</h2>
+              <div class="notification-outbox-list" id="notificationOutboxList">
+                <p class="notification-demo-note">As mensagens preparadas nesta sessão aparecem aqui. A entrega real requer um serviço de notificações.</p>
+              </div>
+            </section>
           </section>
         </main>
       </div>
     </div>
+    <dialog class="invoice-dialog notification-compose-dialog" id="notificationComposeDialog" aria-labelledby="notificationComposeTitle">
+      <form id="notificationComposeForm">
+        <div class="dialog-heading">
+          <div>
+            <span class="invoice-company-label">CENTRO DE MENSAGENS</span>
+            <h2 id="notificationComposeTitle">Enviar mensagem aos clientes</h2>
+            <p>Prepare um aviso para um ou vários destinatários.</p>
+          </div>
+          <button class="dialog-close" id="closeNotificationComposer" type="button" aria-label="Fechar">×</button>
+        </div>
+        <div class="notification-compose-fields">
+          <label class="invoice-field">
+            <span class="invoice-field-label">Destinatários *</span>
+            <textarea id="notificationRecipients" rows="2" maxlength="800" required placeholder="cliente@empresa.ao, outro@empresa.ao"></textarea>
+            <small>Separe vários endereços de e-mail por vírgulas.</small>
+          </label>
+          <label class="invoice-field">
+            <span class="invoice-field-label">Canal *</span>
+            <select id="notificationChannel" required>
+              <option value="in-app">Notificação na aplicação</option>
+              <option value="email">E-mail</option>
+            </select>
+          </label>
+          <label class="invoice-field">
+            <span class="invoice-field-label">Assunto *</span>
+            <input id="notificationSubject" maxlength="120" required />
+          </label>
+          <label class="invoice-field">
+            <span class="invoice-field-label">Mensagem *</span>
+            <textarea id="notificationMessage" rows="5" maxlength="2000" required></textarea>
+          </label>
+          <p class="notification-demo-note">Modo de demonstração: a mensagem fica registada nesta sessão, mas não é enviada por e-mail nem entregue aos clientes.</p>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-secondary" id="cancelNotificationComposer" type="button">Cancelar</button>
+          <button class="button button-primary" type="submit">Enviar mensagem</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>
