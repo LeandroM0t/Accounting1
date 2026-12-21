@@ -3184,17 +3184,16 @@
     installExportFormats();
     installDateRangePickers();
 
-    const appContent = document.querySelector(
-      ".dashboard-shell .page-content, .dashboard-shell .department-content, .client-portal-shell .page-content",
-    );
-    if (appContent) {
+    const appShell = document.querySelector(".dashboard-shell, .client-portal-shell");
+    if (appShell) {
       let footer = document.querySelector(".app-footer");
       if (!footer) {
         footer = document.createElement("footer");
         footer.className = "app-footer";
         footer.textContent = "Finora version 1.0.1 - Make Labs";
       }
-      const isClientPortal = Boolean(appContent.closest(".client-portal-shell"));
+      const isClientPortal = appShell.classList.contains("client-portal-shell")
+        || Boolean(appShell.closest(".client-portal-shell"));
       document.body.classList.add("finora-app-layout");
       document.body.classList.toggle("finora-client-portal", isClientPortal);
       document.body.append(footer);

@@ -365,6 +365,17 @@ body.finora-app-layout .dashboard-shell .dashboard-main {
   min-height: calc(100vh - var(--finora-footer-height));
 }
 
+body.finora-app-layout .dashboard-shell .sidebar {
+  left: -8px;
+  width: 244px;
+  padding-left: 22px;
+}
+
+body.finora-app-layout .dashboard-shell.is-sidebar-collapsed .sidebar {
+  width: 96px;
+  padding-left: 18px;
+}
+
 body.finora-app-layout > .app-footer {
   position: fixed;
   z-index: 4;
@@ -388,6 +399,10 @@ body.finora-app-layout.finora-client-portal > .app-footer {
   body.finora-app-layout:not(.finora-sidebar-collapsed):not(.finora-client-portal) {
     --finora-sidebar-offset: 205px;
   }
+
+  body.finora-app-layout:not(.finora-sidebar-collapsed) .dashboard-shell .sidebar {
+    width: 213px;
+  }
 }
 
 @media (max-width: 820px) {
@@ -399,6 +414,10 @@ body.finora-app-layout.finora-client-portal > .app-footer {
   body.finora-app-layout > .app-footer {
     padding-right: 16px;
     padding-left: 16px;
+  }
+
+  body.finora-app-layout .dashboard-shell .sidebar {
+    width: 244px;
   }
 }
 
