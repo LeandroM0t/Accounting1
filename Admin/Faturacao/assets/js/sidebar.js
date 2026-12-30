@@ -167,11 +167,43 @@ if (sidebar && dashboardShell) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 12h7M9 16h7" /></svg>
             AGT <small class="nav-caption">Em breve</small>
           </a>
-          <a class="nav-link" data-page="notifications" href="notifications.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
-            Notificações
-            <small class="nav-caption">Em breve</small>
-          </a>
+          <div class="nav-group" id="communicationGroup">
+            <button class="nav-link settings-menu-toggle" id="communicationMenuToggle" type="button" data-page="communication" aria-label="Comunicação" aria-expanded="false" aria-controls="communicationSubmenu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></svg>
+              Comunicação
+              <svg class="submenu-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+            </button>
+            <div class="settings-submenu" id="communicationSubmenu" role="group" aria-label="Comunicação" hidden>
+              <a class="settings-submenu-link" data-page="communication-messages" href="notifications.html#communication-messages">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></svg>
+                <span>Mensagens</span>
+              </a>
+              <span class="settings-submenu-link" aria-disabled="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM10 9h7M10 12h4" /><path d="M7 3h13v10" /></svg>
+                <span>Conversas</span>
+                <small class="nav-caption">Em breve</small>
+              </span>
+              <span class="settings-submenu-link" aria-disabled="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1zM16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5V20h-3" /></svg>
+                <span>Grupos e Departamentos</span>
+                <small class="nav-caption">Em breve</small>
+              </span>
+              <a class="settings-submenu-link" data-page="communication-notifications" href="notifications.html#communication-notifications">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+                <span>Notificações</span>
+              </a>
+              <span class="settings-submenu-link" aria-disabled="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM8 7l2-3h4l2 3M8 12h8" /></svg>
+                <span>Ficheiros Partilhados</span>
+                <small class="nav-caption">Em breve</small>
+              </span>
+              <span class="settings-submenu-link" aria-disabled="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 9h8M8 13h8M8 17h5" /></svg>
+                <span>Arquivo</span>
+                <small class="nav-caption">Em breve</small>
+              </span>
+            </div>
+          </div>
           <div class="nav-group" id="subscriptionsGroup">
             <button class="nav-link settings-menu-toggle" id="subscriptionsMenuToggle" type="button" aria-label="Subscrições" aria-expanded="false" aria-controls="subscriptionsSubmenu">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /><path d="M17 8a6 6 0 0 1 2 4M7 16a6 6 0 0 1-2-4" /></svg>
@@ -257,8 +289,13 @@ if (sidebar && dashboardShell) {
           </div>
         </div>`;
 
+    const activePageName = pageName === "notifications"
+        ? window.location.hash === "#communication-messages"
+            ? "communication-messages"
+            : "communication-notifications"
+        : pageName;
     const activeLink = isBillingPage || isAdminRootPage
-        ? sidebar.querySelector(`[data-page="${pageName}"]`)
+        ? sidebar.querySelector(`[data-page="${activePageName}"]`)
         : sidebar.querySelector(`[data-department-page="${pageName}"]`);
     if (activeLink) {
         activeLink.classList.add("is-active");
@@ -302,6 +339,14 @@ if (sidebar && dashboardShell) {
     if (reportsSubmenu && (pageName === "relatorios" || pageName === "relatorio-facturas")) {
         reportsSubmenu.hidden = false;
         reportsMenuToggle.setAttribute("aria-expanded", "true");
+    }
+
+    const communicationSubmenu = document.getElementById("communicationSubmenu");
+    const communicationMenuToggle = document.getElementById("communicationMenuToggle");
+    if (communicationSubmenu && pageName === "notifications") {
+        communicationSubmenu.hidden = false;
+        communicationMenuToggle.setAttribute("aria-expanded", "true");
+        communicationMenuToggle.classList.add("is-active");
     }
 
     const companySwitcher = document.getElementById("companySwitcher");
@@ -417,7 +462,28 @@ if (sidebar && dashboardShell) {
         }
     });
 
+    communicationMenuToggle?.addEventListener("click", function () {
+        const isOpening = communicationSubmenu.hidden;
+        communicationSubmenu.hidden = !isOpening;
+        communicationMenuToggle.setAttribute("aria-expanded", String(isOpening));
+        if (isOpening) {
+            closeCompanyMenu();
+            closeSubmenu(settingsMenuToggle, settingsSubmenu);
+        }
+    });
+
     document.addEventListener("click", function (event) {
+        const clickedSubmenuToggle = event.target.closest(
+            ".nav-group .settings-menu-toggle, .nav-group .nav-group-toggle",
+        );
+        if (clickedSubmenuToggle) {
+            document.querySelectorAll(
+                ".nav-group .settings-menu-toggle[aria-expanded='true'], .nav-group .nav-group-toggle[aria-expanded='true']",
+            ).forEach((toggle) => {
+                if (toggle !== clickedSubmenuToggle)
+                    closeSubmenu(toggle, document.getElementById(toggle.getAttribute("aria-controls")));
+            });
+        }
         if (!event.target.closest(".company-menu")) closeCompanyMenu();
         if (!event.target.closest(".department-menu")) closeDepartmentMenu();
         if (!event.target.closest(".settings-menu")) {
@@ -428,6 +494,7 @@ if (sidebar && dashboardShell) {
             closeSubmenu(reportsMenuToggle, reportsSubmenu);
             closeSubmenu(logisticsMenuToggle, logisticsSubmenu);
             closeSubmenu(subscriptionsMenuToggle, subscriptionsSubmenu);
+            closeSubmenu(communicationMenuToggle, communicationSubmenu);
         }
         if (window.innerWidth <= 820 && event.target.closest(".side-nav a")) {
             sidebar.classList.remove("is-open");
@@ -464,6 +531,10 @@ if (sidebar && dashboardShell) {
         if (subscriptionsSubmenu && !subscriptionsSubmenu.hidden) {
             closeSubmenu(subscriptionsMenuToggle, subscriptionsSubmenu);
             subscriptionsMenuToggle.focus();
+        }
+        if (communicationSubmenu && !communicationSubmenu.hidden) {
+            closeSubmenu(communicationMenuToggle, communicationSubmenu);
+            communicationMenuToggle.focus();
         }
     });
 

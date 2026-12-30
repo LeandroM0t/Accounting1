@@ -2772,6 +2772,12 @@
   const activityPageTranslations = {
     en: {
       "Notificações | Finora": "Notifications | Finora",
+      "Comunicação": "Communication",
+      "Mensagens": "Messages",
+      "Conversas": "Conversations",
+      "Grupos e Departamentos": "Groups and Departments",
+      "Ficheiros Partilhados": "Shared Files",
+      "Arquivo": "Archive",
       "Histórico | Finora": "History | Finora",
       "Histórico": "History",
       "Modo de demonstração local — dados fictícios; as alterações não são guardadas.": "Local demo mode — fictional data; changes are not saved.",
@@ -2878,6 +2884,12 @@
     },
     fr: {
       "Notificações | Finora": "Notifications | Finora",
+      "Comunicação": "Communication",
+      "Mensagens": "Messages",
+      "Conversas": "Conversations",
+      "Grupos e Departamentos": "Groupes et départements",
+      "Ficheiros Partilhados": "Fichiers partagés",
+      "Arquivo": "Archives",
       "Histórico | Finora": "Historique | Finora",
       "Histórico": "Historique",
       "Modo de demonstração local — dados fictícios; as alterações não são guardadas.": "Mode démo local — données fictives ; les modifications ne sont pas enregistrées.",
@@ -2984,6 +2996,12 @@
     },
     "zh-CN": {
       "Notificações | Finora": "通知 | Finora",
+      "Comunicação": "通讯",
+      "Mensagens": "消息",
+      "Conversas": "对话",
+      "Grupos e Departamentos": "群组和部门",
+      "Ficheiros Partilhados": "共享文件",
+      "Arquivo": "存档",
       "Histórico | Finora": "历史记录 | Finora",
       "Histórico": "历史记录",
       "Modo de demonstração local — dados fictícios; as alterações não são guardadas.": "本地演示模式 — 数据为虚构数据；更改不会保存。",

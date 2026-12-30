@@ -12,9 +12,9 @@
     <link rel="stylesheet" href="assets/dashboard.css?v=25" />
     <link rel="stylesheet" href="../../Assets/app-controls.css?v=16" />
     <script src="../../Assets/auth-client.js" defer></script>
-    <script src="assets/js/auth-guard.js?v=5" defer></script>
-    <script src="../../Assets/app-controls.js?v=8" defer></script>
-    <script src="assets/js/sidebar.js?v=9" defer></script>
+    <script src="assets/js/auth-guard.js?v=6" defer></script>
+    <script src="../../Assets/app-controls.js?v=9" defer></script>
+    <script src="assets/js/sidebar.js?v=10" defer></script>
     <script src="assets/js/notifications.js?v=11" defer></script>
   </head>
   <body>
@@ -34,7 +34,7 @@
               <p>Acompanhe avisos importantes sobre facturas e pagamentos.</p>
             </div>
           </section>
-          <section class="notification-center" aria-label="Centro de notificações">
+          <section class="notification-center" id="communication-notifications" aria-label="Centro de notificações">
             <div class="notification-center-toolbar">
               <div class="notification-filters" role="group" aria-label="Filtrar notificações">
                 <button class="notification-filter is-active" type="button" data-filter="all" aria-pressed="true">Todas</button>
@@ -89,7 +89,7 @@
               </article>
               <p class="notification-empty" id="notificationEmpty" hidden>Não existem notificações nesta categoria.</p>
             </div>
-            <section class="notification-outbox" aria-labelledby="notificationOutboxTitle">
+            <section class="notification-outbox" id="communication-messages" aria-labelledby="notificationOutboxTitle">
               <h2 id="notificationOutboxTitle">Mensagens registadas</h2>
               <div class="notification-outbox-list" id="notificationOutboxList">
                 <p class="notification-demo-note">A carregar mensagens registadas...</p>
