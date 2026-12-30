@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS app_users (
     full_name varchar(200) NOT NULL,
     email varchar(254) NOT NULL,
     personal_tax_number varchar(50),
+    is_master boolean NOT NULL DEFAULT false,
     status varchar(20) NOT NULL DEFAULT 'active'
         CHECK (status IN ('active', 'pending', 'inactive')),
     last_activity_at timestamp with time zone,
@@ -116,7 +117,26 @@ CREATE TABLE IF NOT EXISTS app_users (
 
 ALTER TABLE app_users
     ADD COLUMN IF NOT EXISTS client_id integer REFERENCES clients (client_id) ON DELETE CASCADE,
-    ADD COLUMN IF NOT EXISTS personal_tax_number varchar(50);
+    ADD COLUMN IF NOT EXISTS personal_tax_number varchar(50),
+    ADD COLUMN IF NOT EXISTS is_master boolean NOT NULL DEFAULT false;
+
+WITH first_master_user AS (
+    SELECT DISTINCT ON (user.company_id) user.company_id, user.user_id
+    FROM app_users AS user
+    INNER JOIN access_profiles AS profile ON profile.profile_id = user.profile_id
+    WHERE profile.name = 'Master'
+    ORDER BY user.company_id, user.user_id
+)
+UPDATE app_users AS user
+SET is_master = true
+FROM first_master_user
+WHERE user.user_id = first_master_user.user_id
+  AND NOT EXISTS (
+      SELECT 1
+      FROM app_users AS existing_master
+      WHERE existing_master.company_id = user.company_id
+        AND existing_master.is_master
+  );
 
 CREATE TABLE IF NOT EXISTS client_user_permissions (
     user_id integer NOT NULL REFERENCES app_users (user_id) ON DELETE CASCADE,
@@ -354,6 +374,13 @@ CREATE TABLE IF NOT EXISTS workflows (
         CHECK (jsonb_typeof(processed_events) = 'array'),
     enabled boolean NOT NULL DEFAULT false,
     created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS workflow_states (
+    company_id integer PRIMARY KEY REFERENCES companies (company_id) ON DELETE CASCADE,
+    state jsonb NOT NULL DEFAULT '{"workflows":[],"runs":[],"tasks":[],"notifications":[]}'::jsonb
+        CHECK (jsonb_typeof(state) = 'object'),
     updated_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

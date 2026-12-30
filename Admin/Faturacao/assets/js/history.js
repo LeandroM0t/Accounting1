@@ -5,10 +5,12 @@ const historyLoadMore = document.getElementById("historyLoadMore");
 const historyError = document.getElementById("historyError");
 const historyErrorMessage = document.getElementById("historyErrorMessage");
 const historySearch = document.getElementById("historySearch");
+const clearHistoryButton = document.getElementById("clearHistoryButton");
 const historyEvents = [];
 let nextCursor = null;
 let hasMore = false;
 let isLoading = false;
+let isClearing = false;
 let retryAppend = false;
 
 function translate(value) {
@@ -158,6 +160,7 @@ async function loadHistory(append = false) {
         historyEvents.push(...response.data);
         hasMore = Boolean(response.hasMore);
         nextCursor = response.nextCursor ?? null;
+        clearHistoryButton.hidden = !response.canClear;
         historyStatus.hidden = true;
         renderHistory();
     } catch (error) {
@@ -175,6 +178,32 @@ async function loadHistory(append = false) {
 historySearch.addEventListener("input", renderHistory);
 historyLoadMore.addEventListener("click", () => loadHistory(true));
 document.getElementById("historyRetry").addEventListener("click", () => loadHistory(retryAppend));
+clearHistoryButton.addEventListener("click", async () => {
+    if (clearHistoryButton.hidden || isClearing
+        || !window.confirm(translate("Limpar todo o histórico de actividade desta empresa? Esta acção não pode ser desfeita."))) {
+        return;
+    }
+
+    isClearing = true;
+    clearHistoryButton.disabled = true;
+    historyError.hidden = true;
+    try {
+        await window.finoraApi.request("/history", { method: "DELETE" });
+        historyEvents.length = 0;
+        hasMore = false;
+        nextCursor = null;
+        renderHistory();
+        historyStatus.hidden = false;
+        historyStatus.textContent = translate("O histórico foi limpo.");
+    } catch (error) {
+        console.error("Finora activity history could not be cleared.", error);
+        historyErrorMessage.textContent = error.message;
+        historyError.hidden = false;
+    } finally {
+        isClearing = false;
+        clearHistoryButton.disabled = false;
+    }
+});
 document.addEventListener("finora:languagechange", () => {
     const wasLoading = !historyStatus.hidden;
     renderHistory();

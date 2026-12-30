@@ -70,7 +70,7 @@
   const languages = ["pt-AO", "en", "fr", "zh-CN"];
   const translations = {
     en: {
-      "Não existem notificações novas.": "No new notifications.",
+      "Não existem notificações.": "No notifications.",
       "Terminar sessão": "Sign out",
       "Não foi possível terminar sessão.": "Could not sign out.",
       "Factura vencida": "Overdue invoice",
@@ -333,7 +333,7 @@
       "E-mail": "Email",
     },
     fr: {
-      "Não existem notificações novas.": "Aucune nouvelle notification.",
+      "Não existem notificações.": "Aucune notification.",
       "Terminar sessão": "Se déconnecter",
       "Não foi possível terminar sessão.": "Impossible de se déconnecter.",
       "Ver utilizador": "Voir l'utilisateur",
@@ -577,7 +577,7 @@
       "E-mail": "E-mail",
     },
     "zh-CN": {
-      "Não existem notificações novas.": "暂无新通知",
+      "Não existem notificações.": "暂无通知",
       "Terminar sessão": "退出登录",
       "Não foi possível terminar sessão.": "无法退出登录。",
       "Ver utilizador": "查看用户",
@@ -2816,6 +2816,12 @@
       "Não lida": "Unread",
       "Lida": "Read",
       "Não existem notificações nesta categoria.": "There are no notifications in this category.",
+      "Abrir": "Open",
+      "Detalhes da mensagem enviada": "Sent message details",
+      "Detalhes da notificação recebida": "Received notification details",
+      "Destinatários": "Recipients",
+      "Canal": "Channel",
+      "Data": "Date",
       "Exemplos demonstrativos. A ligação às notificações reais será adicionada numa próxima etapa.": "Sample notifications. Integration with real notifications will be added in a later step.",
       "Histórico de actividade": "Activity history",
       "Consulte as alterações e actividades registadas para a sua empresa.": "Review changes and activities recorded for your company.",
@@ -2826,6 +2832,9 @@
       "Pesquisar por utilizador ou actividade": "Search by user or activity",
       "Pesquisar histórico": "Search history",
       "A carregar histórico…": "Loading history…",
+      "Limpar histórico": "Clear history",
+      "Limpar todo o histórico de actividade desta empresa? Esta acção não pode ser desfeita.": "Clear all activity history for this company? This action cannot be undone.",
+      "O histórico foi limpo.": "Activity history cleared.",
       "Ainda não existem actividades registadas.": "No activity has been recorded yet.",
       "Não foram encontrados resultados.": "No results found.",
       "Carregar mais": "Load more",
@@ -3325,6 +3334,7 @@
         <button class="finora-control-button finora-bell" type="button" aria-label="Notificações" aria-expanded="false" aria-controls="finoraNotifications">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
           <span class="finora-notification-dot" hidden></span>
+          <span class="finora-notification-count" aria-hidden="true" hidden></span>
         </button>
         <section class="finora-popover finora-notifications" id="finoraNotifications" role="dialog" aria-label="Notificações" hidden>
           <h2 data-control-label="notifications">Notificações</h2>
@@ -3502,7 +3512,13 @@
     });
 
     if (topbar && !window.finoraAuth?.isDemoUnavailable) {
-      loadNotifications(controlBar, updateNotificationBell);
+      window.finoraAuth?.ready.then((user) => {
+        if (window.finoraAuth?.isDemo) {
+          updateNotificationBell([], "");
+        } else if (user) {
+          void loadNotifications(updateNotificationBell);
+        }
+      });
     }
     translate(language);
   }
@@ -3907,101 +3923,180 @@
   }
 
   function installNotificationBell(controlBar) {
-    let overdueInvoices = [];
+    const seenRetentionMs = 5 * 24 * 60 * 60 * 1000;
+    let inboxNotifications = [];
+    const liveNotifications = new Map();
+    const arrivingNotificationIds = new Set();
     let loadError = "";
-    const readOverdueInvoiceIds = new Set(window.finoraNotificationState.getReadOverdueInvoiceIds());
-    const getOverdueInvoiceNotificationId = (invoice) => invoice.id !== null && invoice.id !== undefined
-      ? `id:${invoice.id}`
-      : `number:${invoice.invoiceNumber}`;
-    const syncReadOverdueInvoiceIds = () => {
-      readOverdueInvoiceIds.clear();
-      window.finoraNotificationState.getReadOverdueInvoiceIds().forEach((id) => readOverdueInvoiceIds.add(id));
-    };
+    let expiryTimer;
+    let hubConnection;
+    let hubRetryTimer;
+    let signalRLoadPromise;
     const update = () => {
+      window.clearTimeout(expiryTimer);
+      const now = Date.now();
+      const visibleNotifications = inboxNotifications.filter((notification) => {
+        if (!notification.readAt) return true;
+        const readAt = Date.parse(notification.readAt);
+        return Number.isFinite(readAt) && now - readAt <= seenRetentionMs;
+      });
+      const unreadCount = visibleNotifications.filter((notification) => !notification.readAt).length;
       const bell = controlBar.querySelector(".finora-bell");
       const dot = controlBar.querySelector(".finora-notification-dot");
-      const unreadCount = window.finoraNotificationState.getUnreadCount();
-      const unreadOverdueInvoices = overdueInvoices.filter(
-        (invoice) => !readOverdueInvoiceIds.has(getOverdueInvoiceNotificationId(invoice)),
-      );
-      const count = unreadOverdueInvoices.length + unreadCount;
+      const countBadge = controlBar.querySelector(".finora-notification-count");
       const list = controlBar.querySelector(".finora-notification-list");
-      dot.hidden = count === 0;
-      bell.classList.toggle("has-notifications", count > 0);
+      dot.hidden = unreadCount === 0 || unreadCount > 5;
+      countBadge.hidden = unreadCount <= 5;
+      countBadge.textContent = unreadCount > 5 ? String(unreadCount) : "";
+      bell.classList.toggle("has-notifications", unreadCount > 0);
       bell.setAttribute(
         "aria-label",
-        count
-          ? `${translations[language]?.["Notificações"] ?? "Notificações"}: ${count}`
+        unreadCount
+          ? `${translations[language]?.["Notificações"] ?? "Notificações"}: ${unreadCount}`
           : translations[language]?.["Notificações"] ?? "Notificações",
       );
-      const items = unreadOverdueInvoices.map((invoice) => {
+      const items = visibleNotifications.map((notification) => {
         const item = document.createElement("a");
         item.className = "finora-notification-item";
-        const viewerUrl = new URL("../Admin/Faturacao/invoice-viewer.html", controlsScriptUrl);
-        if (invoice.id !== null && invoice.id !== undefined) {
-          viewerUrl.searchParams.set("invoiceId", String(invoice.id));
-        } else {
-          viewerUrl.searchParams.set("invoiceNumber", String(invoice.invoiceNumber));
-        }
-        item.href = viewerUrl.href;
-        item.textContent = `${translations[language]?.["Factura vencida"] ?? "Factura vencida"}: ${invoice.invoiceNumber}`;
-        item.addEventListener("click", (event) => {
-          event.preventDefault();
-          const notificationId = getOverdueInvoiceNotificationId(invoice);
-          const nextReadIds = new Set(readOverdueInvoiceIds);
-          nextReadIds.add(notificationId);
-          window.finoraNotificationState.setReadOverdueInvoiceIds([...nextReadIds]);
-          window.location.assign(item.href);
-        });
+        if (arrivingNotificationIds.has(notification.id))
+          item.classList.add("finora-notification-arriving");
+        item.classList.toggle("is-seen", Boolean(notification.readAt));
+        item.href = new URL("../Admin/Faturacao/notifications.html", controlsScriptUrl).href;
+        item.textContent = notification.subject || notification.message || "Notificação";
+        item.title = notification.message || item.textContent;
         return item;
       });
-      if (unreadCount > 0) {
-        const unreadItem = document.createElement("a");
-        unreadItem.className = "finora-notification-item";
-        unreadItem.href = new URL("../Admin/Faturacao/notifications.html", controlsScriptUrl).href;
-        unreadItem.textContent = `Notificações por ler: ${unreadCount}`;
-        items.push(unreadItem);
-      }
       if (!items.length) {
         const empty = document.createElement("p");
         empty.className = "finora-empty";
         empty.textContent = loadError
-          || (translations[language]?.["Não existem notificações novas."] ?? "Não existem notificações novas.");
+          || (translations[language]?.["Não existem notificações."] ?? "Não existem notificações.");
         items.push(empty);
       }
       list.replaceChildren(...items);
+
+      const nextExpiry = visibleNotifications
+        .filter((notification) => notification.readAt)
+        .map((notification) => Date.parse(notification.readAt) + seenRetentionMs)
+        .filter((expiry) => Number.isFinite(expiry) && expiry > now)
+        .sort((left, right) => left - right)[0];
+      if (nextExpiry) expiryTimer = window.setTimeout(update, nextExpiry - now + 1);
     };
-    window.addEventListener("finora:unreadchange", update);
-    window.addEventListener("storage", (event) => {
-      if (!event.key || event.key === storageKeys.notificationReadOverdueInvoiceIds) {
-        syncReadOverdueInvoiceIds();
+    const setInboxNotifications = (notifications, error = "") => {
+      inboxNotifications = [...notifications];
+      for (const [id, notification] of liveNotifications) {
+        if (inboxNotifications.some((current) => current.id === id)) {
+          liveNotifications.delete(id);
+        } else {
+          inboxNotifications.unshift(notification);
+        }
       }
-      if (!event.key
-        || event.key === storageKeys.notificationUnreadCount
-        || event.key === storageKeys.notificationReadOverdueInvoiceIds)
-        update();
-    });
-    update();
-    return (invoices, error = "") => {
-      overdueInvoices = invoices;
       loadError = error;
       update();
     };
+    const refresh = () => {
+      if (window.finoraAuth?.isDemo) {
+        setInboxNotifications([], "");
+      } else {
+        void loadNotifications(setInboxNotifications);
+      }
+    };
+    const bell = controlBar.querySelector(".finora-bell");
+    const notificationsMenu = controlBar.querySelector(".finora-notifications");
+    bell.addEventListener("click", () => {
+      if (!notificationsMenu.hidden) refresh();
+    });
+    window.addEventListener("finora:unreadchange", refresh);
+    window.addEventListener("storage", (event) => {
+      if (!event.key
+        || event.key === storageKeys.notificationUnreadCount
+        || event.key === storageKeys.notificationReadIds)
+        refresh();
+    });
+    const scheduleHubRetry = () => {
+      if (hubRetryTimer !== undefined) return;
+      hubRetryTimer = window.setTimeout(() => {
+        hubRetryTimer = undefined;
+        void startHub();
+      }, 5000);
+    };
+    const ensureSignalRClient = () => {
+      if (window.signalR) return Promise.resolve();
+      if (signalRLoadPromise) return signalRLoadPromise;
+      signalRLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/@microsoft/signalr@10.0.0/dist/browser/signalr.min.js";
+        script.onload = () => resolve();
+        script.onerror = () => {
+          signalRLoadPromise = undefined;
+          reject(new Error("The real-time notification client could not be loaded."));
+        };
+        document.head.append(script);
+      });
+      return signalRLoadPromise;
+    };
+    const startHub = async () => {
+      if (window.finoraAuth?.isDemo || !window.finoraApi?.baseUrl) return;
+      if (hubConnection && hubConnection.state !== window.signalR?.HubConnectionState.Disconnected)
+        return;
+      try {
+        await ensureSignalRClient();
+        const connection = new window.signalR.HubConnectionBuilder()
+          .withUrl(`${window.finoraApi.baseUrl}/notifications-hub`, { withCredentials: true })
+          .withAutomaticReconnect()
+          .build();
+        hubConnection = connection;
+        connection.on("NotificationCreated", (notification) => {
+          if (!notification || typeof notification.id !== "string") {
+            console.error("Finora received an invalid real-time notification.");
+            return;
+          }
+          if (inboxNotifications.some((current) => current.id === notification.id)) return;
+          liveNotifications.set(notification.id, notification);
+          arrivingNotificationIds.add(notification.id);
+          inboxNotifications.unshift(notification);
+          update();
+          window.dispatchEvent(new CustomEvent("finora:notificationcreated", {
+            detail: notification,
+          }));
+          window.setTimeout(() => {
+            arrivingNotificationIds.delete(notification.id);
+            update();
+          }, 600);
+        });
+        connection.onreconnected(() => {
+          refresh();
+          window.dispatchEvent(new Event("finora:notificationsrefreshrequest"));
+        });
+        connection.onclose(() => {
+          if (hubConnection === connection) hubConnection = undefined;
+          scheduleHubRetry();
+        });
+        await connection.start();
+      } catch (error) {
+        console.error("Finora real-time notifications could not connect.", error);
+        scheduleHubRetry();
+      }
+    };
+    window.finoraAuth?.ready.then((user) => {
+      if (user && !window.finoraAuth?.isDemo) void startHub();
+    }).catch((error) => {
+      console.error("Finora real-time notifications could not start.", error);
+    });
+    update();
+    return setInboxNotifications;
   }
 
-  async function loadNotifications(controlBar, setOverdueInvoices) {
+  async function loadNotifications(setInboxNotifications) {
     try {
-      const result = await window.finoraApi.request("/invoices?take=500");
+      const result = await window.finoraApi.request("/notifications");
       if (!Array.isArray(result.data)) {
-        throw new Error("O servidor devolveu as facturas num formato inválido.");
+        throw new Error("O servidor devolveu notificações num formato inválido.");
       }
-      const invoices = result.data.length
-        ? result.data
-        : window.finoraDemoData?.invoices || [];
-      setOverdueInvoices(invoices.filter((invoice) => invoice.status === "Vencido"));
+      setInboxNotifications(result.data);
     } catch (error) {
-      console.warn("Finora notifications could not be loaded.", error);
-      setOverdueInvoices([], "Não foi possível carregar as notificações.");
+      console.warn("Finora inbox notifications could not be loaded for the notification bar.", error);
+      setInboxNotifications([], "Não foi possível carregar as notificações.");
     }
   }
 

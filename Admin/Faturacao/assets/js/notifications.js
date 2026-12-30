@@ -5,8 +5,15 @@ const notificationState = window.finoraNotificationState;
 const notificationActionFeedback = document.getElementById("notificationActionFeedback");
 const notificationComposeDialog = document.getElementById("notificationComposeDialog");
 const notificationComposeForm = document.getElementById("notificationComposeForm");
-const notificationEmailSuccessDialog = document.getElementById("notificationEmailSuccessDialog");
+const notificationSuccessDialog = document.getElementById("notificationSuccessDialog");
+const notificationSuccessTitle = document.getElementById("notificationSuccessTitle");
+const notificationDetailDialog = document.getElementById("notificationDetailDialog");
+const notificationDetailTitle = document.getElementById("notificationDetailTitle");
+const notificationDetailContext = document.getElementById("notificationDetailContext");
+const notificationDetailMessage = document.getElementById("notificationDetailMessage");
+const notificationDetailMeta = document.getElementById("notificationDetailMeta");
 const notificationOutboxList = document.getElementById("notificationOutboxList");
+const outboundMessageEmpty = document.getElementById("outboundMessageEmpty");
 const notificationList = document.getElementById("notificationList");
 const notificationSelectionToolbar = document.getElementById("notificationSelectionToolbar");
 const selectAllNotifications = document.getElementById("selectAllNotifications");
@@ -17,6 +24,8 @@ const selectedNotificationIds = new Set();
 const archivedNotificationIds = loadNotificationIds("finora.notifications.archived-ids");
 const deletedNotificationIds = loadNotificationIds("finora.notifications.deleted-ids");
 let outboundMessages = [];
+let outboundCards = [];
+let outboundMessagesLoaded = false;
 let activeFilter = "all";
 let isSelectingNotifications = false;
 
@@ -54,6 +63,108 @@ function updateCardReadState(card) {
     card.querySelector(".notification-card-status").textContent =
         translate(isRead ? "Lida" : "Não lida");
     card.querySelector("[data-mark-read]").hidden = isRead;
+    if (card.hasAttribute("data-inbox-notification")) {
+        const icon = card.querySelector(".notification-card-icon");
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        if (isRead) {
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", "12");
+            circle.setAttribute("cy", "12");
+            circle.setAttribute("r", "9");
+            const check = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            check.setAttribute("d", "m7.5 12.5 3 3 6-7");
+            svg.append(circle, check);
+        } else {
+            const bell = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            bell.setAttribute(
+                "d", "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
+            );
+            svg.append(bell);
+        }
+        icon.replaceChildren(svg);
+    }
+}
+
+function openNotificationDetails(card) {
+    const isOutbox = Boolean(card.dataset.outboundMessageId);
+    const subject = card.dataset.messageSubject || card.querySelector("h2")?.textContent || "Mensagem";
+    const body = card.dataset.messageBody
+        || card.querySelector(".notification-card-copy > p")?.textContent
+        || "";
+    const createdAt = card.dataset.messageCreatedAt
+        || card.querySelector("time")?.dateTime
+        || "";
+    const channel = card.dataset.messageChannel;
+    const deliveryStatus = card.dataset.messageDeliveryStatus;
+    const recipients = card.dataset.messageRecipients;
+    notificationDetailTitle.textContent = subject;
+    notificationDetailContext.textContent = translate(
+        isOutbox ? "Detalhes da mensagem enviada" : "Detalhes da notificação recebida",
+    );
+    notificationDetailMessage.textContent = body;
+    notificationDetailMeta.replaceChildren();
+
+    const details = [];
+    if (isOutbox && recipients) details.push([translate("Destinatários"), recipients]);
+    if (isOutbox && channel) {
+        details.push([
+            translate("Canal"),
+            translate(channel === "email" ? "E-mail" : "Notificação na aplicação"),
+        ]);
+    }
+    if (deliveryStatus) {
+        const labels = {
+            recorded: "Registada",
+            queued: "A aguardar envio",
+            delivered: "Entregue",
+            failed: "Falhou",
+            partially_sent: "Entrega parcial",
+        };
+        details.push([translate("Estado"), translate(labels[deliveryStatus] || "Estado desconhecido")]);
+    } else if (!isOutbox) {
+        details.push([
+            translate("Estado"),
+            translate(card.dataset.read === "true" ? "Lida" : "Não lida"),
+        ]);
+    }
+    if (createdAt) {
+        const date = new Date(createdAt);
+        details.push([
+            translate("Data"),
+            Number.isNaN(date.getTime())
+                ? createdAt
+                : new Intl.DateTimeFormat(document.documentElement.lang || "pt-AO", {
+                    dateStyle: "long",
+                    timeStyle: "short",
+                }).format(date),
+        ]);
+    } else {
+        const timeText = card.querySelector(".notification-card-meta")?.textContent;
+        if (timeText) details.push([translate("Data"), timeText]);
+    }
+
+    details.forEach(([label, value]) => {
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const description = document.createElement("dd");
+        description.textContent = value;
+        notificationDetailMeta.append(term, description);
+    });
+
+    if (!notificationDetailDialog.open) notificationDetailDialog.showModal();
+    if (!isOutbox && card.dataset.read !== "true") markInboxCardRead(card);
+}
+
+function markInboxCardRead(card) {
+    if (card.dataset.read === "true") return;
+    if (card.dataset.serverNotificationId && !window.finoraAuth?.isDemo) {
+        void markPersistedNotificationRead(card);
+        return;
+    }
+    markNotificationRead(card);
+    renderNotifications();
+    if (persistReadState()) recordNotificationActivity("notification.read");
 }
 
 function persistReadState() {
@@ -78,6 +189,7 @@ function recordNotificationActivity(action) {
 
 function renderNotifications() {
     let visibleCount = 0;
+    let visibleOutboundCount = 0;
 
     notificationCards.forEach((card) => {
         const isRead = card.dataset.read === "true";
@@ -104,15 +216,41 @@ function renderNotifications() {
         if (matchesFilter) visibleCount += 1;
     });
 
+    outboundCards.forEach((card) => {
+        const isArchived = archivedNotificationIds.has(card.dataset.notificationId);
+        const matchesFilter = activeFilter === "archived" ? isArchived : !isArchived;
+        const selection = card.querySelector(".notification-select");
+        const archiveLabel = isArchived ? "Restaurar" : "Arquivar";
+        const archiveButton = card.closest(".notification-swipe-shell")
+            .querySelector(".notification-swipe-archive");
+        selection.hidden = !isSelectingNotifications;
+        selection.querySelector("input").checked =
+            selectedNotificationIds.has(card.dataset.notificationId);
+        archiveButton.querySelector(".notification-swipe-label").textContent =
+            translate(archiveLabel);
+        archiveButton.setAttribute(
+            "aria-label", `${translate(archiveLabel)} ${card.querySelector("h2").textContent}`,
+        );
+        card.hidden = !matchesFilter;
+        card.closest(".notification-swipe-shell").hidden = !matchesFilter;
+        if (!matchesFilter) closeSwipeAction(card);
+        if (matchesFilter) visibleOutboundCount += 1;
+    });
+
     notificationEmpty.hidden = visibleCount > 0;
-    selectAllNotifications.checked = visibleCount > 0
-        && [...notificationCards].filter((card) => !card.hidden)
-            .every((card) => selectedNotificationIds.has(card.dataset.notificationId));
-    selectAllNotifications.indeterminate = visibleCount > 0
+    if (outboundMessageEmpty) {
+        outboundMessageEmpty.hidden = !outboundMessagesLoaded || visibleOutboundCount > 0;
+        outboundMessageEmpty.textContent = translate(activeFilter === "archived"
+            ? "Não existem mensagens arquivadas."
+            : "Ainda não existem mensagens na caixa de saída.");
+    }
+    const visibleCards = [...notificationCards, ...outboundCards].filter((card) => !card.hidden);
+    selectAllNotifications.checked = visibleCards.length > 0
+        && visibleCards.every((card) => selectedNotificationIds.has(card.dataset.notificationId));
+    selectAllNotifications.indeterminate = visibleCards.length > 0
         && !selectAllNotifications.checked
-        && [...notificationCards].some((card) => !card.hidden
-            && selectedNotificationIds.has(card.dataset.notificationId));
-    selectAllNotifications.disabled = visibleCount === 0;
+        && visibleCards.some((card) => selectedNotificationIds.has(card.dataset.notificationId));
+    selectAllNotifications.disabled = visibleCards.length === 0;
     deleteSelectedNotifications.disabled = selectedNotificationIds.size === 0;
 }
 
@@ -152,9 +290,12 @@ function archiveNotification(card) {
     selectedNotificationIds.delete(id);
     renderNotifications();
     notificationActionFeedback.textContent = translate(
-        isArchived ? "Notificação restaurada." : "Notificação arquivada.",
+        card.dataset.outboundMessageId
+            ? (isArchived ? "Mensagem restaurada." : "Mensagem arquivada.")
+            : (isArchived ? "Notificação restaurada." : "Notificação arquivada."),
     );
-    recordNotificationActivity(isArchived ? "notification.restored" : "notification.archived");
+    if (!card.dataset.outboundMessageId)
+        recordNotificationActivity(isArchived ? "notification.restored" : "notification.archived");
 }
 
 function deleteNotifications(ids) {
@@ -169,19 +310,33 @@ function deleteNotifications(ids) {
     if (!persistNotificationIds("finora.notifications.deleted-ids", deletedNotificationIds)
         || !persistNotificationIds("finora.notifications.archived-ids", archivedNotificationIds)) return;
 
+    const hasInboxItems = notificationCards.some((card) =>
+        idsToDelete.has(card.dataset.notificationId));
+    const hasOutboxItems = outboundCards.some((card) =>
+        idsToDelete.has(card.dataset.notificationId));
     notificationCards = notificationCards.filter((card) => {
+        if (!idsToDelete.has(card.dataset.notificationId)) return true;
+        card.closest(".notification-swipe-shell").remove();
+        return false;
+    });
+    outboundCards = outboundCards.filter((card) => {
         if (!idsToDelete.has(card.dataset.notificationId)) return true;
         card.closest(".notification-swipe-shell").remove();
         return false;
     });
     isSelectingNotifications = false;
     notificationList.classList.remove("is-selecting");
+    notificationOutboxList.classList.remove("is-selecting");
     notificationSelectionToolbar.hidden = true;
-    toggleNotificationSelection.textContent = translate("Eliminar notificações");
+    toggleNotificationSelection.textContent = translate("Eliminar itens");
     persistReadState();
     renderNotifications();
-    notificationActionFeedback.textContent = translate("Notificações eliminadas.");
-    recordNotificationActivity("notifications.deleted");
+    notificationActionFeedback.textContent = translate(hasOutboxItems && !hasInboxItems
+        ? "Mensagens eliminadas."
+        : hasOutboxItems
+            ? "Mensagens e notificações eliminadas."
+            : "Notificações eliminadas.");
+    if (hasInboxItems) recordNotificationActivity("notifications.deleted");
 }
 
 function setupNotificationCard(card) {
@@ -196,11 +351,20 @@ function setupNotificationCard(card) {
     selection.hidden = true;
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
+    const selectionLabel = card.dataset.outboundMessageId
+        ? "Selecionar mensagem"
+        : "Selecionar notificação";
     checkbox.setAttribute(
-        "aria-label", `${translate("Selecionar notificação")} ${card.querySelector("h2").textContent}`,
+        "aria-label", `${translate(selectionLabel)} ${card.querySelector("h2").textContent}`,
     );
     selection.append(checkbox);
     card.append(selection);
+    card.tabIndex = 0;
+    card.setAttribute("aria-haspopup", "dialog");
+    card.setAttribute(
+        "aria-label",
+        `${translate("Abrir")} ${card.querySelector("h2").textContent}`,
+    );
 
     const shell = document.createElement("div");
     shell.className = "notification-swipe-shell";
@@ -343,7 +507,7 @@ function setupNotificationCard(card) {
 function updateNotificationLanguage() {
     notificationCards.forEach(updateCardReadState);
     toggleNotificationSelection.textContent = translate(
-        isSelectingNotifications ? "Cancelar seleção" : "Eliminar notificações",
+        isSelectingNotifications ? "Cancelar seleção" : "Eliminar itens",
     );
     notificationCards.forEach((card) => {
         const title = card.querySelector("h2").textContent;
@@ -359,37 +523,66 @@ function updateNotificationLanguage() {
         deleteButton.querySelector(".notification-swipe-label").textContent =
             translate("Eliminar");
         deleteButton.setAttribute("aria-label", `${translate("Eliminar")} ${title}`);
+        const selectionLabel = card.dataset.outboundMessageId
+            ? "Selecionar mensagem"
+            : "Selecionar notificação";
         card.querySelector(".notification-select input").setAttribute(
-            "aria-label", `${translate("Selecionar notificação")} ${title}`,
+            "aria-label", `${translate(selectionLabel)} ${title}`,
         );
     });
+    if (outboundMessagesLoaded) renderOutboundMessages();
 }
 
 function renderOutboundMessages() {
-    if (!outboundMessages.length) {
-        const emptyState = document.createElement("p");
-        emptyState.className = "notification-demo-note";
-        emptyState.textContent = "Ainda não existem mensagens registadas.";
-        notificationOutboxList.replaceChildren(emptyState);
-        return;
-    }
-
-    notificationOutboxList.replaceChildren(...outboundMessages.map((message) => {
+    outboundMessagesLoaded = true;
+    notificationOutboxList.replaceChildren(outboundMessageEmpty);
+    outboundCards = [];
+    outboundMessages.forEach((message) => {
         const card = document.createElement("article");
-        card.className = "outbound-message";
-        const heading = document.createElement("h3");
+        card.className = "notification-card";
+        card.dataset.notification = "";
+        card.dataset.notificationId = `outbox:${message.id}`;
+        card.dataset.outboundMessageId = String(message.id);
+        card.dataset.read = "true";
+        card.dataset.messageSubject = message.subject;
+        card.dataset.messageBody = message.body;
+        card.dataset.messageCreatedAt = message.createdAt;
+        card.dataset.messageRecipients = message.recipients;
+        card.dataset.messageChannel = message.channel;
+        card.dataset.messageDeliveryStatus = message.deliveryStatus;
+        const icon = document.createElement("span");
+        icon.className = "notification-card-icon";
+        icon.setAttribute("aria-hidden", "true");
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        const iconPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        iconPath.setAttribute(
+            "d",
+            message.channel === "email"
+                ? "M3 6h18v12H3zM3 7l9 7 9-7"
+                : "M4 5h16v12H9l-5 4zM8 10h8M8 13h5",
+        );
+        svg.append(iconPath);
+        icon.append(svg);
+
+        const copy = document.createElement("div");
+        copy.className = "notification-card-copy";
+        const heading = document.createElement("h2");
         heading.textContent = message.subject;
         const meta = document.createElement("p");
-        meta.className = "outbound-message-meta";
+        meta.className = "notification-card-meta";
         const channel = message.channel === "email" ? "E-mail" : "Notificação na aplicação";
         const createdAt = new Intl.DateTimeFormat(document.documentElement.lang || "pt-AO", {
             dateStyle: "short",
             timeStyle: "short",
         }).format(new Date(message.createdAt));
         meta.textContent = `${message.recipients} · ${channel} · ${createdAt}`;
-        const copy = document.createElement("p");
-        copy.textContent = message.body;
+        const detail = document.createElement("p");
+        detail.textContent = message.body;
+        copy.append(heading, detail, meta);
+
         const status = document.createElement("span");
+        status.className = "notification-card-status";
         const statusLabels = {
             recorded: "Registada",
             queued: "A aguardar envio",
@@ -398,18 +591,24 @@ function renderOutboundMessages() {
             partially_sent: "Entrega parcial",
         };
         status.textContent = translate(statusLabels[message.deliveryStatus] || "Estado desconhecido");
-        card.append(heading, meta, copy, status);
-        return card;
-    }));
+        card.append(icon, copy, status);
+        notificationOutboxList.insertBefore(card, outboundMessageEmpty);
+        if (setupNotificationCard(card)) outboundCards.push(card);
+    });
+    renderNotifications();
 }
 
 function createInboxNotification(notification) {
     const card = document.createElement("article");
     card.className = "notification-card";
     card.dataset.notification = "";
+    card.dataset.inboxNotification = "";
     card.dataset.serverNotificationId = notification.id;
     card.dataset.notificationId = notification.id;
     card.dataset.read = notification.readAt ? "true" : "false";
+    card.dataset.messageSubject = notification.subject || "Notificação";
+    card.dataset.messageBody = notification.message;
+    card.dataset.messageCreatedAt = notification.createdAt;
     const icon = document.createElement("span");
     icon.className = "notification-card-icon";
     icon.setAttribute("aria-hidden", "true");
@@ -451,16 +650,16 @@ async function loadInboxNotifications() {
             card.closest(".notification-swipe-shell")?.remove();
             card.remove();
         });
+        notificationList.querySelectorAll("[data-server-notification-id]").forEach((card) => {
+            card.closest(".notification-swipe-shell")?.remove();
+            card.remove();
+        });
         notificationCards = [];
         const response = await window.finoraApi.request("/notifications");
         if (!Array.isArray(response.data))
             throw new Error("O servidor devolveu notificações num formato inválido.");
         response.data.forEach((notification) => {
-            const card = createInboxNotification(notification);
-            notificationList.insertBefore(card, notificationEmpty);
-            notificationCards.push(card);
-            setupNotificationCard(card);
-            if (notification.readAt) readNotificationIds.add(notification.id);
+            addInboxNotification(notification);
         });
         persistReadState();
         renderNotifications();
@@ -470,6 +669,29 @@ async function loadInboxNotifications() {
             `Não foi possível carregar as notificações: ${error.message}`;
         renderNotifications();
     }
+}
+
+function addInboxNotification(notification, prepend = false) {
+    if (notificationCards.some((card) => card.dataset.serverNotificationId === notification.id))
+        return false;
+
+    const card = createInboxNotification(notification);
+    const firstCard = notificationCards[0]?.closest(".notification-swipe-shell");
+    notificationList.insertBefore(card, prepend && firstCard ? firstCard : notificationEmpty);
+    if (prepend) notificationCards.unshift(card);
+    else notificationCards.push(card);
+    setupNotificationCard(card);
+    updateCardReadState(card);
+    if (prepend) {
+        const shell = card.closest(".notification-swipe-shell");
+        shell.classList.add("notification-arriving");
+        shell.addEventListener("animationend", () => {
+            shell.classList.remove("notification-arriving");
+        }, { once: true });
+        window.setTimeout(() => shell.classList.remove("notification-arriving"), 600);
+    }
+    if (notification.readAt) readNotificationIds.add(notification.id);
+    return true;
 }
 
 async function loadOutboundMessages() {
@@ -538,15 +760,17 @@ toggleNotificationSelection.addEventListener("click", () => {
     isSelectingNotifications = !isSelectingNotifications;
     selectedNotificationIds.clear();
     notificationList.classList.toggle("is-selecting", isSelectingNotifications);
+    notificationOutboxList.classList.toggle("is-selecting", isSelectingNotifications);
     notificationSelectionToolbar.hidden = !isSelectingNotifications;
     toggleNotificationSelection.textContent = translate(isSelectingNotifications
         ? "Cancelar seleção"
-        : "Eliminar notificações");
+        : "Eliminar itens");
     notificationCards.forEach(closeSwipeAction);
+    outboundCards.forEach(closeSwipeAction);
     renderNotifications();
 });
 selectAllNotifications.addEventListener("change", () => {
-    notificationCards.filter((card) => !card.hidden).forEach((card) => {
+    [...notificationCards, ...outboundCards].filter((card) => !card.hidden).forEach((card) => {
         const id = card.dataset.notificationId;
         if (selectAllNotifications.checked) selectedNotificationIds.add(id);
         else selectedNotificationIds.delete(id);
@@ -565,6 +789,15 @@ document.getElementById("closeNotificationComposer").addEventListener("click", (
 });
 document.getElementById("cancelNotificationComposer").addEventListener("click", () => {
     notificationComposeDialog.close();
+});
+document.getElementById("closeNotificationDetail").addEventListener("click", () => {
+    notificationDetailDialog.close();
+});
+document.getElementById("dismissNotificationDetail").addEventListener("click", () => {
+    notificationDetailDialog.close();
+});
+notificationDetailDialog.addEventListener("click", (event) => {
+    if (event.target === notificationDetailDialog) notificationDetailDialog.close();
 });
 notificationComposeDialog.addEventListener("click", (event) => {
     if (event.target === notificationComposeDialog) notificationComposeDialog.close();
@@ -590,13 +823,10 @@ notificationComposeForm.addEventListener("submit", async (event) => {
         renderOutboundMessages();
         notificationComposeForm.reset();
         notificationComposeDialog.close();
-        if (response.data.channel === "email") {
-            notificationActionFeedback.textContent = translate("E-mail enviado com sucesso.");
-            notificationEmailSuccessDialog.showModal();
-        } else {
-            notificationActionFeedback.textContent =
-                translate(`Notificação entregue a ${response.recipientCount} utilizador(es).`);
-        }
+        notificationSuccessTitle.textContent = translate(response.data.channel === "email"
+            ? "E-mail enviado com sucesso"
+            : "A sua notificação foi enviada");
+        notificationSuccessDialog.showModal();
     } catch (error) {
         console.error("Finora outgoing message could not be recorded.", error);
         notificationActionFeedback.textContent =
@@ -611,7 +841,7 @@ document.getElementById("notificationChannel").addEventListener("change", (event
             ? "Separe até 10 endereços de e-mail por vírgulas."
             : "Para notificações, indique contas activas desta empresa, separadas por vírgulas.";
 });
-notificationList.addEventListener("click", (event) => {
+const handleNotificationCardClick = (event) => {
     if (!(event.target instanceof Element)) return;
     const actionButton = event.target.closest("[data-notification-action]");
     if (actionButton) {
@@ -621,17 +851,36 @@ notificationList.addEventListener("click", (event) => {
         else if (card) deleteNotifications([card.dataset.notificationId]);
         return;
     }
-    const button = event.target.closest("[data-mark-read]");
-    const card = button?.closest("[data-notification]");
-    if (!card || card.dataset.read === "true") return;
-    if (card.dataset.serverNotificationId && !window.finoraAuth?.isDemo) {
-        void markPersistedNotificationRead(card);
+    const card = event.target.closest("[data-notification]");
+    if (!card) return;
+    if (event.target.closest("[data-mark-read]")) {
+        markInboxCardRead(card);
         return;
     }
-    markNotificationRead(card);
-    renderNotifications();
-    if (persistReadState()) recordNotificationActivity("notification.read");
-});
+    if (event.target.closest("button, input, label, a") || isSelectingNotifications) return;
+    if (card.classList.contains("is-swiped")) {
+        closeSwipeAction(card);
+        return;
+    }
+    openNotificationDetails(card);
+};
+notificationList.addEventListener("click", handleNotificationCardClick);
+notificationOutboxList.addEventListener("click", handleNotificationCardClick);
+const handleNotificationCardKeydown = (event) => {
+    if (!(event.target instanceof Element)
+        || (event.key !== "Enter" && event.key !== " ")
+        || isSelectingNotifications) return;
+    const card = event.target.closest("[data-notification]");
+    if (event.target !== card) return;
+    event.preventDefault();
+    if (card.classList.contains("is-swiped")) {
+        closeSwipeAction(card);
+        return;
+    }
+    openNotificationDetails(card);
+};
+notificationList.addEventListener("keydown", handleNotificationCardKeydown);
+notificationOutboxList.addEventListener("keydown", handleNotificationCardKeydown);
 async function markPersistedNotificationRead(card) {
     const id = card.dataset.serverNotificationId;
     try {
@@ -647,21 +896,38 @@ async function markPersistedNotificationRead(card) {
             `Não foi possível marcar a notificação como lida: ${error.message}`;
     }
 }
-notificationList.addEventListener("change", (event) => {
+const handleNotificationSelectionChange = (event) => {
     if (!(event.target instanceof HTMLInputElement)
         || !event.target.matches(".notification-select input")) return;
     const card = event.target.closest("[data-notification]");
     if (event.target.checked) selectedNotificationIds.add(card.dataset.notificationId);
     else selectedNotificationIds.delete(card.dataset.notificationId);
     renderNotifications();
-});
-notificationList.addEventListener("click", (event) => {
+};
+notificationList.addEventListener("change", handleNotificationSelectionChange);
+notificationOutboxList.addEventListener("change", handleNotificationSelectionChange);
+const handleNotificationCardBackgroundClick = (event) => {
     if (!(event.target instanceof Element) || event.target.closest("button, input, label")) return;
     const card = event.target.closest("[data-notification]");
     if (card?.classList.contains("is-swiped")) closeSwipeAction(card);
-});
+};
+notificationList.addEventListener("click", handleNotificationCardBackgroundClick);
+notificationOutboxList.addEventListener("click", handleNotificationCardBackgroundClick);
 
 document.addEventListener("finora:languagechange", updateNotificationLanguage);
+window.addEventListener("finora:notificationcreated", (event) => {
+    const notification = event.detail;
+    if (!notification || typeof notification.id !== "string") {
+        console.error("Finora received an invalid real-time notification.");
+        return;
+    }
+    if (!addInboxNotification(notification, true)) return;
+    persistReadState();
+    renderNotifications();
+});
+window.addEventListener("finora:notificationsrefreshrequest", () => {
+    void loadInboxNotifications();
+});
 renderNotifications();
 window.finoraAuth?.ready.then((user) => {
     if (user) {

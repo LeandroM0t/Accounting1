@@ -2248,6 +2248,15 @@ input:focus-visible {
   gap: 10px;
 }
 
+.notification-section-title {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.notification-outbox-list.is-selecting .notification-card {
+  padding-left: 46px;
+}
+
 .notification-selection-toolbar {
   display: flex;
   align-items: center;
@@ -2315,6 +2324,12 @@ input:focus-visible {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
+  cursor: pointer;
+}
+
+.notification-card:focus-visible {
+  outline: 2px solid var(--blue-dark);
+  outline-offset: 2px;
 }
 
 .notification-card[hidden] {
@@ -2549,46 +2564,67 @@ input:focus-visible {
   line-height: 1.5;
 }
 
-.outbound-message {
-  display: grid;
-  gap: 6px;
-  padding: 13px 15px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
-}
-
-.outbound-message h3,
-.outbound-message p {
-  margin: 0;
-}
-
-.outbound-message h3 {
-  font-size: 11px;
-}
-
-.outbound-message p {
-  color: #566177;
-  font-size: 9px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.outbound-message .outbound-message-meta,
-.outbound-message span {
-  color: var(--muted);
-  font-size: 8px;
-}
-
 .notification-compose-dialog {
   width: min(660px, calc(100vw - 32px));
 }
 
-.notification-email-success-dialog {
+.notification-detail-dialog {
+  width: min(620px, calc(100vw - 32px));
+}
+
+.notification-detail-content {
+  display: grid;
+  gap: 16px;
+  padding: 20px 22px 0;
+}
+
+.notification-detail-content .dialog-heading {
+  margin: -20px -22px 0;
+}
+
+.notification-detail-message {
+  max-height: min(45vh, 360px);
+  margin: 0;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f8f9fc;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.notification-detail-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 10px;
+}
+
+.notification-detail-meta dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.notification-detail-meta dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notification-detail-content > .dialog-actions {
+  margin: 0 -22px;
+}
+
+.notification-success-dialog {
   width: min(360px, calc(100vw - 32px));
 }
 
-.notification-email-success-content {
+.notification-success-content {
   display: grid;
   justify-items: center;
   gap: 18px;
@@ -2596,23 +2632,23 @@ input:focus-visible {
   text-align: center;
 }
 
-.notification-email-success-content h2 {
+.notification-success-content h2 {
   margin: 0;
   font-size: 16px;
 }
 
-.notification-email-success-check {
+.notification-success-check {
   width: 48px;
   height: 48px;
 }
 
-.notification-email-success-check circle {
+.notification-success-check circle {
   fill: #e8f5ec;
   stroke: #2f8f52;
   stroke-width: 2;
 }
 
-.notification-email-success-check path {
+.notification-success-check path {
   fill: none;
   stroke: #2f8f52;
   stroke-linecap: round;
@@ -2620,7 +2656,7 @@ input:focus-visible {
   stroke-width: 3;
 }
 
-.notification-email-success-content form {
+.notification-success-content form {
   display: block;
   padding: 0;
 }
@@ -2680,9 +2716,22 @@ input:focus-visible {
 
 .history-toolbar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   padding-bottom: 13px;
   border-bottom: 1px solid var(--line);
+}
+
+.history-clear-button {
+  border-color: rgba(190, 47, 57, 0.24);
+  color: #b4232d;
+}
+
+.history-clear-button:hover {
+  border-color: rgba(190, 47, 57, 0.42);
+  background: #fff5f5;
 }
 
 .history-search {

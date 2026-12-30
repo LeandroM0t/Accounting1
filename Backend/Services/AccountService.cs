@@ -186,8 +186,8 @@ public sealed class AccountService(string connectionString) : IAccountService
 
         int userId;
         await using (var userCommand = new NpgsqlCommand("""
-            INSERT INTO app_users (company_id, profile_id, full_name, email, status)
-            VALUES (@companyId, @profileId, @name, @email, 'active')
+            INSERT INTO app_users (company_id, profile_id, full_name, email, status, is_master)
+            VALUES (@companyId, @profileId, @name, @email, 'active', true)
             RETURNING user_id;
             """, connection, transaction))
         {
@@ -238,7 +238,7 @@ public sealed class AccountService(string connectionString) : IAccountService
         await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand("""
             SELECT u.user_id, u.company_id, u.client_id, u.full_name, u.email,
-                   p.profile_id, p.name,
+                   p.profile_id, p.name, u.is_master,
                    COALESCE(array_agg(DISTINCT permission.code)
                        FILTER (WHERE permission.code IS NOT NULL), ARRAY[]::varchar[])
             FROM auth_sessions AS session
@@ -254,7 +254,8 @@ public sealed class AccountService(string connectionString) : IAccountService
             WHERE session.token_hash = @tokenHash
               AND session.expires_at > CURRENT_TIMESTAMP
               AND u.status = 'active'
-            GROUP BY u.user_id, u.company_id, u.client_id, u.full_name, u.email, p.profile_id, p.name;
+            GROUP BY u.user_id, u.company_id, u.client_id, u.full_name, u.email,
+                     p.profile_id, p.name, u.is_master;
             """, connection);
         command.Parameters.AddWithValue("tokenHash", tokenHash);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -267,7 +268,8 @@ public sealed class AccountService(string connectionString) : IAccountService
             reader.GetString(4),
             reader.IsDBNull(5) ? null : reader.GetInt32(5),
             reader.IsDBNull(6) ? null : reader.GetString(6),
-            reader.GetFieldValue<string[]>(7));
+            reader.GetBoolean(7),
+            reader.GetFieldValue<string[]>(8));
     }
 
     public async Task LogoutAsync(string? token, CancellationToken cancellationToken)
@@ -708,7 +710,7 @@ public sealed class AccountService(string connectionString) : IAccountService
 
         var portal = await GetClientPortalAsync(
             new AuthenticatedUser(user.Id, companyId, user.ClientId, user.FullName, user.Email,
-                null, null, user.Permissions),
+                null, null, false, user.Permissions),
             cancellationToken);
         return portal is null
             ? null
@@ -1194,7 +1196,7 @@ public sealed class AccountService(string connectionString) : IAccountService
     {
         await using var command = new NpgsqlCommand("""
             SELECT u.user_id, u.company_id, u.client_id, u.full_name, u.email,
-                   p.profile_id, p.name,
+                   p.profile_id, p.name, u.is_master,
                    COALESCE(array_agg(DISTINCT permission.code)
                        FILTER (WHERE permission.code IS NOT NULL), ARRAY[]::varchar[])
             FROM app_users AS u
@@ -1207,7 +1209,8 @@ public sealed class AccountService(string connectionString) : IAccountService
                 ON permission.permission_id = COALESCE(
                     client_permission.permission_id, profile_permission.permission_id)
             WHERE u.user_id = @userId
-            GROUP BY u.user_id, u.company_id, u.client_id, u.full_name, u.email, p.profile_id, p.name;
+            GROUP BY u.user_id, u.company_id, u.client_id, u.full_name, u.email,
+                     p.profile_id, p.name, u.is_master;
             """, connection, transaction);
         command.Parameters.AddWithValue("userId", userId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -1218,7 +1221,8 @@ public sealed class AccountService(string connectionString) : IAccountService
             reader.GetString(3), reader.GetString(4),
             reader.IsDBNull(5) ? null : reader.GetInt32(5),
             reader.IsDBNull(6) ? null : reader.GetString(6),
-            reader.GetFieldValue<string[]>(7));
+            reader.GetBoolean(7),
+            reader.GetFieldValue<string[]>(8));
     }
 
     private static async Task<T?> RollbackAndReturnNullAsync<T>(
@@ -1324,7 +1328,7 @@ public sealed record CreatedSession(string Token, DateTimeOffset ExpiresAt, Auth
 /// <summary>Authenticated user identity and effective permissions.</summary>
 public sealed record AuthenticatedUser(
     int Id, int CompanyId, int? ClientId, string FullName, string Email,
-    int? ProfileId, string? ProfileName, string[] Permissions);
+    int? ProfileId, string? ProfileName, bool IsMaster, string[] Permissions);
 
 /// <summary>Company user returned by the user administration API.</summary>
 public sealed record CompanyUserResponse(

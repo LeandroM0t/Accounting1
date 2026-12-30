@@ -9,13 +9,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/dashboard.css?v=26" />
-    <link rel="stylesheet" href="../../Assets/app-controls.css?v=16" />
+    <link rel="stylesheet" href="assets/dashboard.css?v=31" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css?v=18" />
     <script src="../../Assets/auth-client.js" defer></script>
     <script src="assets/js/auth-guard.js?v=6" defer></script>
-    <script src="../../Assets/app-controls.js?v=9" defer></script>
+    <script src="../../Assets/app-controls.js?v=11" defer></script>
     <script src="assets/js/sidebar.js?v=10" defer></script>
-    <script src="assets/js/notifications.js?v=12" defer></script>
+    <script src="assets/js/notifications.js?v=16" defer></script>
   </head>
   <body>
     <div class="dashboard-shell notifications-page">
@@ -35,8 +35,9 @@
             </div>
           </section>
           <section class="notification-center" id="communication-notifications" aria-label="Centro de notificações">
+            <h2 class="notification-section-title" id="notificationInboxTitle">Caixa de entrada</h2>
             <div class="notification-center-toolbar">
-              <div class="notification-filters" role="group" aria-label="Filtrar notificações">
+              <div class="notification-filters" role="group" aria-label="Filtrar caixa de entrada">
                 <button class="notification-filter is-active" type="button" data-filter="all" aria-pressed="true">Todas</button>
                 <button class="notification-filter" type="button" data-filter="unread" aria-pressed="false">Não lidas</button>
                 <button class="notification-filter" type="button" data-filter="read" aria-pressed="false">Lidas</button>
@@ -44,7 +45,7 @@
               </div>
               <div class="notification-toolbar-actions">
                 <button class="notification-mark-all" id="markAllNotificationsRead" type="button">Marcar todas como lidas</button>
-                <button class="notification-mark-all" id="toggleNotificationSelection" type="button">Eliminar notificações</button>
+                <button class="notification-mark-all" id="toggleNotificationSelection" type="button">Eliminar itens</button>
                 <button class="button button-primary" id="openNotificationComposer" type="button">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.2 18-3.4-7.4L3 10.2 21 3Z" /><path d="m10.4 13.6 4.8-4.8" /></svg>
                   Enviar mensagem
@@ -90,15 +91,33 @@
               <p class="notification-empty" id="notificationEmpty" hidden>Não existem notificações nesta categoria.</p>
             </div>
             <section class="notification-outbox" id="communication-messages" aria-labelledby="notificationOutboxTitle">
-              <h2 id="notificationOutboxTitle">Mensagens registadas</h2>
-              <div class="notification-outbox-list" id="notificationOutboxList">
+              <h2 id="notificationOutboxTitle">Caixa de saída</h2>
+              <div class="notification-outbox-list" id="notificationOutboxList" aria-live="polite">
                 <p class="notification-demo-note">A carregar mensagens registadas...</p>
+                <p class="notification-empty" id="outboundMessageEmpty" hidden></p>
               </div>
             </section>
           </section>
         </main>
       </div>
     </div>
+    <dialog class="invoice-dialog notification-detail-dialog" id="notificationDetailDialog" aria-labelledby="notificationDetailTitle">
+      <div class="notification-detail-content">
+        <div class="dialog-heading">
+          <div>
+            <span class="invoice-company-label">CENTRO DE NOTIFICAÇÕES</span>
+            <h2 id="notificationDetailTitle">Mensagem</h2>
+            <p id="notificationDetailContext"></p>
+          </div>
+          <button class="dialog-close" id="closeNotificationDetail" type="button" aria-label="Fechar">×</button>
+        </div>
+        <p class="notification-detail-message" id="notificationDetailMessage"></p>
+        <dl class="notification-detail-meta" id="notificationDetailMeta"></dl>
+        <div class="dialog-actions">
+          <button class="button button-primary" id="dismissNotificationDetail" type="button">Fechar</button>
+        </div>
+      </div>
+    </dialog>
     <dialog class="invoice-dialog notification-compose-dialog" id="notificationComposeDialog" aria-labelledby="notificationComposeTitle">
       <form id="notificationComposeForm">
         <div class="dialog-heading">
@@ -138,10 +157,10 @@
         </div>
       </form>
     </dialog>
-    <dialog class="invoice-dialog notification-email-success-dialog" id="notificationEmailSuccessDialog" aria-labelledby="notificationEmailSuccessTitle">
-      <div class="notification-email-success-content">
-        <h2 id="notificationEmailSuccessTitle">E-mail enviado com sucesso</h2>
-        <svg class="notification-email-success-check" viewBox="0 0 48 48" aria-hidden="true">
+    <dialog class="invoice-dialog notification-success-dialog" id="notificationSuccessDialog" aria-labelledby="notificationSuccessTitle">
+      <div class="notification-success-content">
+        <h2 id="notificationSuccessTitle">E-mail enviado com sucesso</h2>
+        <svg class="notification-success-check" viewBox="0 0 48 48" aria-hidden="true">
           <circle cx="24" cy="24" r="22" />
           <path d="m14 24 7 7 14-15" />
         </svg>

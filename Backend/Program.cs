@@ -2,11 +2,14 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Net;
 using System.Net.Mail;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
 using System.Security.Cryptography.X509Certificates;
 using Finora.Api.Endpoints;
+using Finora.Api.Hubs;
 using Finora.Api.Services;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.FileProviders;
 using Npgsql;
 using NpgsqlTypes;
@@ -65,6 +68,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 builder.Services.AddScoped<IAccountService>(_ => new AccountService(connectionString));
+builder.Services.AddSignalR();
 builder.Services.Configure<SmtpEmailOptions>(options =>
 {
     builder.Configuration.GetSection("Email:Smtp").Bind(options);
@@ -94,6 +98,7 @@ foreach (var relativePath in new[] { "Assets", "Admin", "Login" })
 
 app.UseOpenApi();
 app.UseSwaggerUi();
+app.MapHub<NotificationsHub>("/api/v1/notifications-hub");
 
 app.MapGet("/Index.html", () =>
     Results.File(Path.Combine(frontendRoot, "Index.html"), "text/html"));
@@ -255,6 +260,7 @@ api.MapPost("/messages", async Task<IResult> (
     OutboundMessageInput input,
     HttpContext httpContext,
     IEmailSender emailSender,
+    IHubContext<NotificationsHub> notificationHub,
     ILogger<Program> logger,
     CancellationToken cancellationToken) =>
 {
@@ -337,23 +343,52 @@ api.MapPost("/messages", async Task<IResult> (
         reader.GetDateTime(1), channel == "email" ? "queued" : "delivered");
     await reader.CloseAsync();
 
+    var pendingNotifications = new List<(int RecipientUserId, InboxNotificationResponse Notification)>();
     if (channel == "in-app")
     {
         foreach (var recipientUserId in recipientUserIds)
         {
             await using var notificationCommand = new NpgsqlCommand("""
                 INSERT INTO notifications (notification_id, user_id, subject, message)
-                VALUES (@notificationId, @userId, @subject, @message);
+                VALUES (@notificationId, @userId, @subject, @message)
+                RETURNING created_at;
                 """, connection, transaction);
-            notificationCommand.Parameters.AddWithValue("notificationId", Guid.NewGuid().ToString("N"));
+            var notificationId = Guid.NewGuid().ToString("N");
+            notificationCommand.Parameters.AddWithValue("notificationId", notificationId);
             notificationCommand.Parameters.AddWithValue("userId", recipientUserId);
             notificationCommand.Parameters.AddWithValue("subject", subject);
             notificationCommand.Parameters.AddWithValue("message", body);
-            await notificationCommand.ExecuteNonQueryAsync(cancellationToken);
+            var createdAtValue = await notificationCommand.ExecuteScalarAsync(cancellationToken);
+            if (createdAtValue is not DateTime createdAt)
+                throw new InvalidOperationException("The saved notification did not return its creation time.");
+            pendingNotifications.Add((
+                recipientUserId,
+                new InboxNotificationResponse(notificationId, subject, body, createdAt, null)));
         }
     }
 
     await transaction.CommitAsync(cancellationToken);
+    foreach (var pendingNotification in pendingNotifications)
+    {
+        try
+        {
+            await notificationHub.Clients
+                .Group(NotificationsHub.UserGroup(pendingNotification.RecipientUserId))
+                .SendAsync(
+                    NotificationsHub.NotificationCreatedEvent,
+                    pendingNotification.Notification,
+                    cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(
+                exception,
+                "Notification {NotificationId} was saved but could not be pushed to user {UserId}.",
+                pendingNotification.Notification.Id,
+                pendingNotification.RecipientUserId);
+        }
+    }
+
     if (channel == "email")
     {
         var sentCount = 0;
@@ -515,9 +550,27 @@ api.MapGet("/history", async (
     {
         data = events,
         hasMore,
-        nextCursor = hasMore && events.Count > 0 ? (long?)events[^1].Id : null
+        nextCursor = hasMore && events.Count > 0 ? (long?)events[^1].Id : null,
+        canClear = user.ClientId is null && user.IsMaster
     });
 });
+
+api.MapDelete("/history", async (
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
+{
+    var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
+    if (user.ClientId is not null || !user.IsMaster)
+        return Results.Forbid();
+
+    await using var connection = await OpenConnectionAsync(connectionString);
+    await using var command = new NpgsqlCommand(
+        "DELETE FROM history_events WHERE company_id = @companyId;",
+        connection);
+    command.Parameters.AddWithValue("companyId", user.CompanyId);
+    await command.ExecuteNonQueryAsync(cancellationToken);
+    return Results.NoContent();
+}).WithSummary("Clear company activity history; restricted to the Master profile.");
 
 api.MapPost("/history/activity", async (
     HistoryActivityInput input,
@@ -589,6 +642,56 @@ api.MapPost("/history/workflows", async (
     await command.ExecuteNonQueryAsync(cancellationToken);
     return Results.StatusCode(StatusCodes.Status201Created);
 });
+
+api.MapGet("/workflows", async (
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
+{
+    var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
+    await using var connection = await OpenConnectionAsync(connectionString);
+    await using var command = new NpgsqlCommand("""
+        SELECT state::text
+        FROM workflow_states
+        WHERE company_id = @companyId;
+        """, connection);
+    command.Parameters.AddWithValue("companyId", user.CompanyId);
+    var storedState = await command.ExecuteScalarAsync(cancellationToken) as string
+        ?? """{"workflows":[],"runs":[],"tasks":[],"notifications":[]}""";
+    using var stateDocument = JsonDocument.Parse(storedState);
+    return Results.Ok(new { data = stateDocument.RootElement.Clone() });
+}).WithSummary("Get the authenticated company's workflow state.");
+
+api.MapPut("/workflows", async (
+    JsonElement state,
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
+{
+    if (state.ValueKind != JsonValueKind.Object || state.GetRawText().Length > 1_000_000)
+        return Invalid("state", "Workflow state must be an object no larger than 1 MB.");
+    foreach (var name in new[] { "workflows", "runs", "tasks", "notifications" })
+    {
+        if (!state.TryGetProperty(name, out var collection)
+            || collection.ValueKind != JsonValueKind.Array
+            || collection.GetArrayLength() > 5_000)
+            return Invalid("state", $"Workflow state must contain an array named {name} with at most 5,000 entries.");
+    }
+
+    var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
+    await using var connection = await OpenConnectionAsync(connectionString);
+    await using var command = new NpgsqlCommand("""
+        INSERT INTO workflow_states (company_id, state, updated_at)
+        VALUES (@companyId, @state, CURRENT_TIMESTAMP)
+        ON CONFLICT (company_id) DO UPDATE
+        SET state = EXCLUDED.state, updated_at = CURRENT_TIMESTAMP;
+        """, connection);
+    command.Parameters.AddWithValue("companyId", user.CompanyId);
+    command.Parameters.Add(new NpgsqlParameter("state", NpgsqlDbType.Jsonb)
+    {
+        Value = state.GetRawText()
+    });
+    await command.ExecuteNonQueryAsync(cancellationToken);
+    return Results.NoContent();
+}).WithSummary("Save the authenticated company's workflow state.");
 
 api.MapGet("/companies", async (HttpContext httpContext) =>
 {
