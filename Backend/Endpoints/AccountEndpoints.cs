@@ -68,18 +68,36 @@ public static class AccountEndpoints
         auth.MapPost("/login", async (
             LoginRequest request,
             IAccountService accounts,
+            ILogger<Program> logger,
             HttpContext httpContext,
             CancellationToken cancellationToken) =>
         {
             if (!ValidEmail(request.Email) || string.IsNullOrEmpty(request.Password))
                 return Invalid("credentials", "Enter a valid email address and password.");
-            var session = await accounts.LoginAsync(request.Email!, request.Password, cancellationToken);
-            if (session is null)
+            try
+            {
+                var session = await accounts.LoginAsync(request.Email!, request.Password, cancellationToken);
+                if (session is null)
+                    return Results.Json(
+                        new { error = new { code = "invalid_credentials", message = "Email or password is incorrect." } },
+                        statusCode: StatusCodes.Status401Unauthorized);
+                SetSessionCookie(httpContext, session);
+                return Results.Ok(new { user = session.User, expiresAt = session.ExpiresAt });
+            }
+            catch (NpgsqlException exception)
+            {
+                logger.LogError(exception, "PostgreSQL login request failed.");
                 return Results.Json(
-                    new { error = new { code = "invalid_credentials", message = "Email or password is incorrect." } },
-                    statusCode: StatusCodes.Status401Unauthorized);
-            SetSessionCookie(httpContext, session);
-            return Results.Ok(new { user = session.User, expiresAt = session.ExpiresAt });
+                    new
+                    {
+                        error = new
+                        {
+                            code = "database_unavailable",
+                            message = "Não foi possível ligar à base de dados. Verifique a configuração do servidor e tente novamente."
+                        }
+                    },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
         }).WithSummary("Sign in and create a secure browser session.")
             .RequireRateLimiting("login");
 

@@ -3,17 +3,15 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>Finora.Api-5b13ea72-366c-4734-9c58-53279a26bca0</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Npgsql" Version="10.0.0" />
     <PackageReference Include="NSwag.AspNetCore" Version="14.8.0" />
-    <PackageReference Include="System.Data.OleDb" Version="10.0.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="Program.cs" />
-    <Compile Remove="Endpoints/**/*.cs" />
-    <Compile Remove="Services/**/*.cs" />
+    <Compile Remove="AccessProgram.cs" />
     <Compile Remove="Microsoft/**/*.cs" />
     <Content Remove="Microsoft/**" />
     <None Remove="Microsoft/**" />

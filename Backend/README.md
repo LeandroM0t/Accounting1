@@ -1,71 +1,49 @@
-# Finora local preview API
+# Finora PostgreSQL API
 
-The normal preview uses the Microsoft Access database at `Finora/finora_db.accdb`.
-The ASP.NET Core API reads and writes that database through the Windows ACE OLE DB provider.
-It serves the application and API on `http://localhost:3001`.
+The default API uses PostgreSQL through Npgsql and serves the existing application on
+`http://localhost:3001`.
 
 ## Requirements
 
-- Windows
 - .NET 10 SDK
-- Microsoft Access Database Engine (`Microsoft.ACE.OLEDB.12.0`)
-- The checked-in `Finora/finora_db.accdb`
+- PostgreSQL reachable at `127.0.0.1:5433`
+- Database `finora_db` and role `finora_user`
 
-## Create or rebuild the Access database
+The non-secret connection settings are in `appsettings.json`. Set the password locally with
+.NET user-secrets; do not put credentials in the repository:
 
-From PowerShell:
-
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-& "Finora/create_finora_db.ps1"
+```bash
+dotnet user-secrets set "ConnectionStrings:Finora" \
+  "Host=127.0.0.1;Port=5433;Database=finora_db;Username=finora_user;Password=<Bl11d33Burst@2026$>" \
+  --project Backend/Finora.Api.csproj
 ```
 
-The script recreates `Finora/finora_db.accdb` from `Finora/finora_db_schema.sql`.
+The API reads `ConnectionStrings:Finora`, so an environment variable named
+`ConnectionStrings__Finora` can be used instead. The environment value must contain the complete
+connection string.
 
-## Seed the master account
-
-The master account is:
-
-- Username: `leandro.magalhaes@finora.ao`
-- Password: `Bl11d33Burst@2026$`
-
-To recreate its secure PBKDF2 password hash in the database:
-
-```powershell
-dotnet run --project Finora/SeedMaster.csproj
-```
-
-The seed helper updates the existing master user and credential. It does not create a second
-account.
-
-## Run the preview
+## Run
 
 From the repository root:
 
-```powershell
+```bash
 dotnet restore Backend/Finora.Api.csproj
 dotnet build Backend/Finora.Api.csproj --no-restore
-dotnet run --project Backend/Finora.Api.csproj --no-build
+dotnet run --project Backend/Finora.Api.csproj
 ```
 
-Open `http://localhost:3001/Login/login.html` and sign in with the master account.
+Open `http://localhost:3001/Login/login.html`. The database readiness endpoint is
+`GET http://localhost:3001/api/v1/health/ready`.
 
-The API uses `ConnectionStrings:Finora` from `Backend/appsettings.json`. The configured Access
-database path is relative to the backend project:
-
-```text
-Provider=Microsoft.ACE.OLEDB.12.0;Data Source=../Finora/finora_db.accdb;Persist Security Info=False;
-```
+The API expects the Finora PostgreSQL schema in `schema.sql`. Check the target database's schema
+before applying that script; it creates and updates tables and permission data, and should only be
+run when those changes are intended.
 
 ## Persistence and authorization
 
-- Company, client, invoice, user, profile, workflow, and session data is stored in
-  `finora_db.accdb`.
+- Company, client, invoice, user, profile, workflow, and session data is stored in PostgreSQL.
 - Profile permissions are read from `profile_permissions`.
 - Individual client permissions are read from `client_user_permissions`.
 - API routes enforce the effective permissions for the authenticated session.
 - Login sessions use opaque HttpOnly cookies.
 - Passwords are stored as PBKDF2-SHA256 hashes.
-
-The database schema includes `authorization_rules` and `authorization_audit` for test
-authorization metadata. Runtime route authorization is enforced by the API.
