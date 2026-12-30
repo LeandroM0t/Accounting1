@@ -1,5 +1,6 @@
 {
     "compile-hero.disable-compile-files-on-did-save-code": false,
     "chat.restoreLastPanelSession": true,
-    "chat.agentSessionProjection.enabled": true
+    "chat.agentSessionProjection.enabled": true,
+    "python.terminal.useEnvFile": true
 }

@@ -5,6 +5,7 @@
     theme: "finora.theme",
     notificationUnreadCount: "finora.notifications.unread-count",
     notificationReadIds: "finora.notifications.read-ids",
+    notificationReadOverdueInvoiceIds: "finora.notifications.read-overdue-invoice-ids",
   };
   window.finoraNotificationState = Object.freeze({
     storageKey: storageKeys.notificationUnreadCount,
@@ -43,6 +44,26 @@
         console.error("Finora read notification state could not be saved.", error);
         throw error;
       }
+    },
+    getReadOverdueInvoiceIds() {
+      try {
+        const ids = JSON.parse(localStorage.getItem(storageKeys.notificationReadOverdueInvoiceIds) || "[]");
+        return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
+      } catch (error) {
+        console.error("Finora overdue invoice read state could not be read.", error);
+        return [];
+      }
+    },
+    setReadOverdueInvoiceIds(ids) {
+      try {
+        localStorage.setItem(storageKeys.notificationReadOverdueInvoiceIds, JSON.stringify(ids));
+      } catch (error) {
+        console.error("Finora overdue invoice read state could not be saved.", error);
+        throw error;
+      }
+      window.dispatchEvent(new CustomEvent("finora:unreadchange", {
+        detail: { count: this.getUnreadCount() },
+      }));
     },
   });
   const transitionStorageKey = "finora.page-transition";
@@ -2765,6 +2786,18 @@
       "Não lidas": "Unread",
       "Lidas": "Read",
       "Marcar todas como lidas": "Mark all as read",
+      "Arquivadas": "Archived",
+      "Eliminar notificações": "Delete notifications",
+      "Cancelar seleção": "Cancel selection",
+      "Selecionar todas": "Select all",
+      "Selecionar notificação": "Select notification",
+      "Eliminar selecionadas": "Delete selected",
+      "Arquivar": "Archive",
+      "Restaurar": "Restore",
+      "Eliminar": "Delete",
+      "Notificação arquivada.": "Notification archived.",
+      "Notificação restaurada.": "Notification restored.",
+      "Notificações eliminadas.": "Notifications deleted.",
       "Factura próxima do vencimento": "Invoice due soon",
       "A factura INV-2026-1048 vence em breve. Reveja o estado do pagamento.": "Invoice INV-2026-1048 is due soon. Review its payment status.",
       "Pagamento registado": "Payment recorded",
@@ -2780,9 +2813,10 @@
       "Exemplos demonstrativos. A ligação às notificações reais será adicionada numa próxima etapa.": "Sample notifications. Integration with real notifications will be added in a later step.",
       "Histórico de actividade": "Activity history",
       "Consulte as alterações e actividades registadas para a sua empresa.": "Review changes and activities recorded for your company.",
+      "Acompanhe a actividade de cada utilizador: início e fim de sessão, páginas visitadas e operações registadas, com data e hora.": "Track each user's activity: sign-ins and sign-outs, pages visited, and recorded operations, with date and time.",
       "Histórico da actividade da empresa": "Company activity history",
       "Dados de demonstração — não correspondem a actividade real.": "Demo data — this does not represent real activity.",
-      "São registadas alterações suportadas pela aplicação e actividades de workflow. O histórico começa nesta versão; eventos anteriores e operações ainda não ligadas ao servidor não são reconstruídos. Guardamos metadados, nunca conteúdo dos registos ou credenciais.": "Changes supported by the application and workflow activities are recorded. History starts with this version; earlier events and operations not yet connected to the server are not reconstructed. We store metadata, never record contents or credentials.",
+      "Registamos início e fim de sessão, páginas consultadas, operações concluídas ligadas ao servidor, actividades de workflow e alterações de estado das notificações. O histórico começa nesta versão; eventos anteriores e operações locais não ligadas ao histórico não são reconstruídos. Guardamos apenas metadados, nunca conteúdo dos registos ou credenciais.": "Sign-ins and sign-outs, viewed pages, completed server-connected operations, workflow activity, and notification state changes are recorded. History starts with this version; earlier events and local operations not connected to the history are not reconstructed. We store metadata only, never record contents or credentials.",
       "Pesquisar por utilizador ou actividade": "Search by user or activity",
       "Pesquisar histórico": "Search history",
       "A carregar histórico…": "Loading history…",
@@ -2794,6 +2828,38 @@
       "Registo criado": "Record created",
       "Registo actualizado": "Record updated",
       "Registo eliminado": "Record deleted",
+      "Início de sessão": "Signed in",
+      "Fim de sessão": "Signed out",
+      "Página consultada": "Page viewed",
+      "Sessão": "Session",
+      "Página": "Page",
+      "Mensagem": "Message",
+      "Autenticação": "Authentication",
+      "Navegação": "Navigation",
+      "Notificações": "Notifications",
+      "Notificação": "Notification",
+      "Área": "Area",
+      "Registo": "Record",
+      "Aplicação": "Application",
+      "Concluído": "Completed",
+      "Não indicado": "Not specified",
+      "Notificação marcada como lida": "Notification marked as read",
+      "Notificações marcadas como lidas": "Notifications marked as read",
+      "Notificação arquivada": "Notification archived",
+      "Notificação restaurada": "Notification restored",
+      "Notificações eliminadas": "Notifications deleted",
+      "A aguardar envio": "Awaiting delivery",
+      "Registada": "Recorded",
+      "Entregue": "Delivered",
+      "Falhou": "Failed",
+      "Entrega parcial": "Partially delivered",
+      "Estado desconhecido": "Unknown status",
+      "E-mail enviado.": "Email sent.",
+      "Notificação entregue a {count} utilizador(es).": "Notification delivered to {count} user(s).",
+      "Separe até 10 endereços de e-mail por vírgulas.": "Separate up to 10 email addresses with commas.",
+      "Para notificações, indique contas activas desta empresa, separadas por vírgulas.": "For in-app notifications, enter active accounts from this company, separated by commas.",
+      "Separe endereços de e-mail por vírgulas. Para notificações, use contas activas desta empresa.": "Separate email addresses with commas. For in-app notifications, use active accounts from this company.",
+      "Os e-mails são enviados pelo servidor. As notificações são entregues às contas activas indicadas.": "Emails are sent by the server. Notifications are delivered to the specified active accounts.",
       "Workflow criado": "Workflow created",
       "Workflow actualizado": "Workflow updated",
       "Workflow activado": "Workflow activated",
@@ -2826,6 +2892,18 @@
       "Não lidas": "Non lues",
       "Lidas": "Lues",
       "Marcar todas como lidas": "Tout marquer comme lu",
+      "Arquivadas": "Archivées",
+      "Eliminar notificações": "Supprimer les notifications",
+      "Cancelar seleção": "Annuler la sélection",
+      "Selecionar todas": "Tout sélectionner",
+      "Selecionar notificação": "Sélectionner la notification",
+      "Eliminar selecionadas": "Supprimer la sélection",
+      "Arquivar": "Archiver",
+      "Restaurar": "Restaurer",
+      "Eliminar": "Supprimer",
+      "Notificação arquivada.": "Notification archivée.",
+      "Notificação restaurada.": "Notification restaurée.",
+      "Notificações eliminadas.": "Notifications supprimées.",
       "Factura próxima do vencimento": "Facture bientôt à échéance",
       "A factura INV-2026-1048 vence em breve. Reveja o estado do pagamento.": "La facture INV-2026-1048 arrive bientôt à échéance. Vérifiez son état de paiement.",
       "Pagamento registado": "Paiement enregistré",
@@ -2841,9 +2919,10 @@
       "Exemplos demonstrativos. A ligação às notificações reais será adicionada numa próxima etapa.": "Exemples de démonstration. La connexion aux notifications réelles sera ajoutée ultérieurement.",
       "Histórico de actividade": "Historique des activités",
       "Consulte as alterações e actividades registadas para a sua empresa.": "Consultez les modifications et activités enregistrées pour votre entreprise.",
+      "Acompanhe a actividade de cada utilizador: início e fim de sessão, páginas visitadas e operações registadas, com data e hora.": "Suivez l'activité de chaque utilisateur : connexions et déconnexions, pages visitées et opérations enregistrées, avec la date et l'heure.",
       "Histórico da actividade da empresa": "Historique des activités de l'entreprise",
       "Dados de demonstração — não correspondem a actividade real.": "Données de démonstration — elles ne correspondent pas à une activité réelle.",
-      "São registadas alterações suportadas pela aplicação e actividades de workflow. O histórico começa nesta versão; eventos anteriores e operações ainda não ligadas ao servidor não são reconstruídos. Guardamos metadados, nunca conteúdo dos registos ou credenciais.": "Les modifications prises en charge par l'application et les activités des flux de travail sont enregistrées. L'historique commence avec cette version ; les événements antérieurs et les opérations non encore connectées au serveur ne sont pas reconstitués. Seules les métadonnées sont conservées, jamais le contenu des enregistrements ni les identifiants.",
+      "Registamos início e fim de sessão, páginas consultadas, operações concluídas ligadas ao servidor, actividades de workflow e alterações de estado das notificações. O histórico começa nesta versão; eventos anteriores e operações locais não ligadas ao histórico não são reconstruídos. Guardamos apenas metadados, nunca conteúdo dos registos ou credenciais.": "Les connexions et déconnexions, les pages consultées, les opérations terminées reliées au serveur, les activités des flux de travail et les changements d'état des notifications sont enregistrés. L'historique commence avec cette version ; les événements antérieurs et les opérations locales non reliées à l'historique ne sont pas reconstitués. Seules les métadonnées sont conservées, jamais le contenu des enregistrements ni les identifiants.",
       "Pesquisar por utilizador ou actividade": "Rechercher par utilisateur ou activité",
       "Pesquisar histórico": "Rechercher dans l'historique",
       "A carregar histórico…": "Chargement de l'historique…",
@@ -2855,6 +2934,38 @@
       "Registo criado": "Enregistrement créé",
       "Registo actualizado": "Enregistrement mis à jour",
       "Registo eliminado": "Enregistrement supprimé",
+      "Início de sessão": "Connexion",
+      "Fim de sessão": "Déconnexion",
+      "Página consultada": "Page consultée",
+      "Sessão": "Session",
+      "Página": "Page",
+      "Mensagem": "Message",
+      "Autenticação": "Authentification",
+      "Navegação": "Navigation",
+      "Notificações": "Notifications",
+      "Notificação": "Notification",
+      "Área": "Zone",
+      "Registo": "Enregistrement",
+      "Aplicação": "Application",
+      "Concluído": "Terminé",
+      "Não indicado": "Non indiqué",
+      "Notificação marcada como lida": "Notification marquée comme lue",
+      "Notificações marcadas como lidas": "Notifications marquées comme lues",
+      "Notificação arquivada": "Notification archivée",
+      "Notificação restaurada": "Notification restaurée",
+      "Notificações eliminadas": "Notifications supprimées",
+      "A aguardar envio": "En attente d'envoi",
+      "Registada": "Enregistré",
+      "Entregue": "Distribué",
+      "Falhou": "Échec",
+      "Entrega parcial": "Partiellement distribué",
+      "Estado desconhecido": "Statut inconnu",
+      "E-mail enviado.": "E-mail envoyé.",
+      "Notificação entregue a {count} utilizador(es).": "Notification envoyée à {count} utilisateur(s).",
+      "Separe até 10 endereços de e-mail por vírgulas.": "Séparez jusqu'à 10 adresses e-mail par des virgules.",
+      "Para notificações, indique contas activas desta empresa, separadas por vírgulas.": "Pour les notifications, indiquez des comptes actifs de cette entreprise, séparés par des virgules.",
+      "Separe endereços de e-mail por vírgulas. Para notificações, use contas activas desta empresa.": "Séparez les adresses e-mail par des virgules. Pour les notifications, utilisez les comptes actifs de cette entreprise.",
+      "Os e-mails são enviados pelo servidor. As notificações são entregues às contas activas indicadas.": "Les e-mails sont envoyés par le serveur. Les notifications sont transmises aux comptes actifs indiqués.",
       "Workflow criado": "Flux de travail créé",
       "Workflow actualizado": "Flux de travail mis à jour",
       "Workflow activado": "Flux de travail activé",
@@ -2887,6 +2998,18 @@
       "Não lidas": "未读",
       "Lidas": "已读",
       "Marcar todas como lidas": "全部标记为已读",
+      "Arquivadas": "已归档",
+      "Eliminar notificações": "删除通知",
+      "Cancelar seleção": "取消选择",
+      "Selecionar todas": "全选",
+      "Selecionar notificação": "选择通知",
+      "Eliminar selecionadas": "删除所选项",
+      "Arquivar": "归档",
+      "Restaurar": "恢复",
+      "Eliminar": "删除",
+      "Notificação arquivada.": "通知已归档。",
+      "Notificação restaurada.": "通知已恢复。",
+      "Notificações eliminadas.": "通知已删除。",
       "Factura próxima do vencimento": "发票即将到期",
       "A factura INV-2026-1048 vence em breve. Reveja o estado do pagamento.": "发票 INV-2026-1048 即将到期，请查看付款状态。",
       "Pagamento registado": "付款已登记",
@@ -2902,9 +3025,10 @@
       "Exemplos demonstrativos. A ligação às notificações reais será adicionada numa próxima etapa.": "此处为示例通知，后续将接入真实通知。",
       "Histórico de actividade": "活动历史",
       "Consulte as alterações e actividades registadas para a sua empresa.": "查看为您的公司记录的更改和活动。",
+      "Acompanhe a actividade de cada utilizador: início e fim de sessão, páginas visitadas e operações registadas, com data e hora.": "查看每位用户的活动：登录和退出、访问过的页面以及记录的操作，并显示日期和时间。",
       "Histórico da actividade da empresa": "公司活动历史",
       "Dados de demonstração — não correspondem a actividade real.": "演示数据 — 不代表真实活动。",
-      "São registadas alterações suportadas pela aplicação e actividades de workflow. O histórico começa nesta versão; eventos anteriores e operações ainda não ligadas ao servidor não são reconstruídos. Guardamos metadados, nunca conteúdo dos registos ou credenciais.": "系统会记录应用支持的更改和工作流活动。历史记录从此版本开始；不会重建此前的事件或尚未连接到服务器的操作。我们仅保存元数据，不保存记录内容或凭据。",
+      "Registamos início e fim de sessão, páginas consultadas, operações concluídas ligadas ao servidor, actividades de workflow e alterações de estado das notificações. O histórico começa nesta versão; eventos anteriores e operações locais não ligadas ao histórico não são reconstruídos. Guardamos apenas metadados, nunca conteúdo dos registos ou credenciais.": "系统会记录登录和退出、查看过的页面、已连接服务器的已完成操作、工作流活动以及通知状态更改。历史记录从此版本开始；不会重建此前的事件或未接入历史记录的本地操作。我们仅保存元数据，不保存记录内容或凭据。",
       "Pesquisar por utilizador ou actividade": "按用户或活动搜索",
       "Pesquisar histórico": "搜索历史记录",
       "A carregar histórico…": "正在加载历史记录…",
@@ -2916,6 +3040,38 @@
       "Registo criado": "记录已创建",
       "Registo actualizado": "记录已更新",
       "Registo eliminado": "记录已删除",
+      "Início de sessão": "已登录",
+      "Fim de sessão": "已退出",
+      "Página consultada": "已查看页面",
+      "Sessão": "会话",
+      "Página": "页面",
+      "Mensagem": "消息",
+      "Autenticação": "身份验证",
+      "Navegação": "导航",
+      "Notificações": "通知",
+      "Notificação": "通知",
+      "Área": "区域",
+      "Registo": "记录",
+      "Aplicação": "应用程序",
+      "Concluído": "已完成",
+      "Não indicado": "未指定",
+      "Notificação marcada como lida": "通知已标记为已读",
+      "Notificações marcadas como lidas": "通知已标记为已读",
+      "Notificação arquivada": "通知已归档",
+      "Notificação restaurada": "通知已恢复",
+      "Notificações eliminadas": "通知已删除",
+      "A aguardar envio": "等待发送",
+      "Registada": "已记录",
+      "Entregue": "已送达",
+      "Falhou": "发送失败",
+      "Entrega parcial": "部分送达",
+      "Estado desconhecido": "状态未知",
+      "E-mail enviado.": "邮件已发送。",
+      "Notificação entregue a {count} utilizador(es).": "通知已发送给 {count} 位用户。",
+      "Separe até 10 endereços de e-mail por vírgulas.": "最多输入 10 个电子邮件地址，并用逗号分隔。",
+      "Para notificações, indique contas activas desta empresa, separadas por vírgulas.": "应用内通知请输入本公司的有效账户，并用逗号分隔。",
+      "Separe endereços de e-mail por vírgulas. Para notificações, use contas activas desta empresa.": "电子邮件地址请用逗号分隔。应用内通知请使用本公司的有效账户。",
+      "Os e-mails são enviados pelo servidor. As notificações são entregues às contas activas indicadas.": "电子邮件由服务器发送。应用内通知会发送给指定的有效账户。",
       "Workflow criado": "工作流已创建",
       "Workflow actualizado": "工作流已更新",
       "Workflow activado": "工作流已启用",
@@ -3735,11 +3891,22 @@
   function installNotificationBell(controlBar) {
     let overdueInvoices = [];
     let loadError = "";
+    const readOverdueInvoiceIds = new Set(window.finoraNotificationState.getReadOverdueInvoiceIds());
+    const getOverdueInvoiceNotificationId = (invoice) => invoice.id !== null && invoice.id !== undefined
+      ? `id:${invoice.id}`
+      : `number:${invoice.invoiceNumber}`;
+    const syncReadOverdueInvoiceIds = () => {
+      readOverdueInvoiceIds.clear();
+      window.finoraNotificationState.getReadOverdueInvoiceIds().forEach((id) => readOverdueInvoiceIds.add(id));
+    };
     const update = () => {
       const bell = controlBar.querySelector(".finora-bell");
       const dot = controlBar.querySelector(".finora-notification-dot");
       const unreadCount = window.finoraNotificationState.getUnreadCount();
-      const count = overdueInvoices.length + unreadCount;
+      const unreadOverdueInvoices = overdueInvoices.filter(
+        (invoice) => !readOverdueInvoiceIds.has(getOverdueInvoiceNotificationId(invoice)),
+      );
+      const count = unreadOverdueInvoices.length + unreadCount;
       const list = controlBar.querySelector(".finora-notification-list");
       dot.hidden = count === 0;
       bell.classList.toggle("has-notifications", count > 0);
@@ -3749,7 +3916,7 @@
           ? `${translations[language]?.["Notificações"] ?? "Notificações"}: ${count}`
           : translations[language]?.["Notificações"] ?? "Notificações",
       );
-      const items = overdueInvoices.map((invoice) => {
+      const items = unreadOverdueInvoices.map((invoice) => {
         const item = document.createElement("a");
         item.className = "finora-notification-item";
         const viewerUrl = new URL("../Admin/Faturacao/invoice-viewer.html", controlsScriptUrl);
@@ -3760,6 +3927,14 @@
         }
         item.href = viewerUrl.href;
         item.textContent = `${translations[language]?.["Factura vencida"] ?? "Factura vencida"}: ${invoice.invoiceNumber}`;
+        item.addEventListener("click", (event) => {
+          event.preventDefault();
+          const notificationId = getOverdueInvoiceNotificationId(invoice);
+          const nextReadIds = new Set(readOverdueInvoiceIds);
+          nextReadIds.add(notificationId);
+          window.finoraNotificationState.setReadOverdueInvoiceIds([...nextReadIds]);
+          window.location.assign(item.href);
+        });
         return item;
       });
       if (unreadCount > 0) {
@@ -3780,7 +3955,13 @@
     };
     window.addEventListener("finora:unreadchange", update);
     window.addEventListener("storage", (event) => {
-      if (!event.key || event.key === storageKeys.notificationUnreadCount) update();
+      if (!event.key || event.key === storageKeys.notificationReadOverdueInvoiceIds) {
+        syncReadOverdueInvoiceIds();
+      }
+      if (!event.key
+        || event.key === storageKeys.notificationUnreadCount
+        || event.key === storageKeys.notificationReadOverdueInvoiceIds)
+        update();
     });
     update();
     return (invoices, error = "") => {

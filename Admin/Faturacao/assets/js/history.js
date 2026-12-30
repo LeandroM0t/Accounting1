@@ -26,7 +26,15 @@ const actionLabels = {
     "workflow.deleted": "Workflow eliminado",
     "workflow.tested": "Workflow testado",
     "workflow.executed": "Workflow executado",
-    "workflow.task.completed": "Tarefa de workflow concluída"
+    "workflow.task.completed": "Tarefa de workflow concluída",
+    "auth.signed_in": "Início de sessão",
+    "auth.signed_out": "Fim de sessão",
+    "page.viewed": "Página consultada",
+    "notification.read": "Notificação marcada como lida",
+    "notifications.marked_read": "Notificações marcadas como lidas",
+    "notification.archived": "Notificação arquivada",
+    "notification.restored": "Notificação restaurada",
+    "notifications.deleted": "Notificações eliminadas"
 };
 const resourceLabels = {
     companies: "Empresa",
@@ -37,7 +45,11 @@ const resourceLabels = {
     profiles: "Perfil de acesso",
     "client-users": "Utilizador de cliente",
     workflows: "Workflow",
-    workflow_tasks: "Tarefa de workflow"
+    workflow_tasks: "Tarefa de workflow",
+    authentication: "Sessão",
+    pages: "Página",
+    messages: "Mensagem",
+    notifications: "Notificação"
 };
 const areaLabels = {
     companies: "Empresas",
@@ -48,7 +60,11 @@ const areaLabels = {
     profiles: "Utilizadores e permissões",
     "client-users": "Portal de clientes",
     workflows: "Workflows",
-    workflow_tasks: "Workflows"
+    workflow_tasks: "Workflows",
+    authentication: "Autenticação",
+    pages: "Navegação",
+    messages: "Notificações",
+    notifications: "Notificações"
 };
 
 function formatDate(value) {
@@ -56,7 +72,7 @@ function formatDate(value) {
     if (Number.isNaN(date.getTime())) return String(value);
     return new Intl.DateTimeFormat(document.documentElement.lang || "pt-AO", {
         dateStyle: "medium",
-        timeStyle: "short"
+        timeStyle: "medium"
     }).format(date);
 }
 
@@ -74,9 +90,12 @@ function createHistoryEvent(event) {
     const description = document.createElement("p");
     const resource = translate(resourceLabels[event.resourceType] || event.resourceType);
     const area = translate(areaLabels[event.resourceType] || "Aplicação");
-    description.textContent = `${translate("Área")}: ${area} · ${translate("Registo")}: ${
-        event.resourceId ? `${resource} #${event.resourceId}` : resource
-    }`;
+    const resourceDetail = event.resourceType === "pages"
+        ? `${translate("Página")}: ${event.resourceId || resource}`
+        : `${translate("Registo")}: ${
+            event.resourceId ? `${resource} #${event.resourceId}` : resource
+        }`;
+    description.textContent = `${translate("Área")}: ${area} · ${resourceDetail}`;
     const actor = document.createElement("span");
     actor.className = "history-event-actor";
     actor.textContent = event.actorUserId === null || event.actorUserId === undefined

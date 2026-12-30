@@ -248,6 +248,7 @@
       hasMore: false,
       nextCursor: null,
     }],
+    ["/messages", { data: [] }],
   ]);
 
   window.finoraDemoData = {

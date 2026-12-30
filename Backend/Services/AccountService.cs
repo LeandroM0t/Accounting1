@@ -53,8 +53,9 @@ public sealed class AccountService(string connectionString) : IAccountService
         "dashboard.view", "invoices.view", "invoices.manage", "clients.view", "clients.manage",
         "companies.view", "companies.manage", "products.view", "products.manage", "payments.view",
         "payments.manage", "subscriptions.view", "subscriptions.manage", "logistics.view",
-        "logistics.manage", "agt.view", "agt.manage", "reports.view", "history.view", "workflows.view",
-        "workflows.manage", "users.view", "users.manage", "profiles.manage", "settings.view", "client_users.view",
+        "logistics.manage", "agt.view", "agt.manage", "reports.view", "history.view",
+        "notifications.view", "notifications.manage", "workflows.view", "workflows.manage",
+        "users.view", "users.manage", "profiles.manage", "settings.view", "client_users.view",
         "client_users.manage"
     ];
 
@@ -94,6 +95,8 @@ public sealed class AccountService(string connectionString) : IAccountService
         new("agt.manage", "Manage AGT submissions"),
         new("reports.view", "View reports"),
         new("history.view", "View company activity history"),
+        new("notifications.view", "View recorded messages"),
+        new("notifications.manage", "Record messages for clients"),
         new("workflows.view", "View workflows"),
         new("workflows.manage", "Manage workflows"),
         new("users.view", "View company users"),
@@ -167,7 +170,7 @@ public sealed class AccountService(string connectionString) : IAccountService
                 "dashboard.view", "invoices.view", "invoices.manage", "clients.view", "clients.manage",
                 "companies.view", "products.view", "products.manage", "payments.view", "payments.manage",
                 "subscriptions.view", "subscriptions.manage", "logistics.view", "agt.view", "reports.view",
-                "history.view",
+                "history.view", "notifications.view", "notifications.manage",
                 "workflows.view", "workflows.manage", "users.view", "users.manage", "profiles.manage",
                 "client_users.view", "client_users.manage"
             ], cancellationToken);
@@ -222,7 +225,10 @@ public sealed class AccountService(string connectionString) : IAccountService
         if (await reader.ReadAsync(cancellationToken) || !VerifyPassword(password, passwordHash))
             return null;
         await reader.CloseAsync();
-        return await CreateSessionAsync(connection, null, userId, cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var session = await CreateSessionAsync(connection, transaction, userId, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return session;
     }
 
     public async Task<AuthenticatedUser?> GetSessionAsync(string? token, CancellationToken cancellationToken)
@@ -404,7 +410,8 @@ public sealed class AccountService(string connectionString) : IAccountService
                 "dashboard.view", "invoices.view", "invoices.manage", "clients.view", "clients.manage",
                 "companies.view", "products.view", "products.manage", "payments.view", "payments.manage",
                 "subscriptions.view", "subscriptions.manage", "logistics.view", "agt.view", "reports.view",
-                "workflows.view", "workflows.manage", "users.view", "users.manage",
+                "notifications.view", "notifications.manage", "workflows.view", "workflows.manage",
+                "users.view", "users.manage",
                 "profiles.manage", "client_users.view", "client_users.manage"
             ], cancellationToken);
         await InsertProfileAsync(
@@ -1164,6 +1171,18 @@ public sealed class AccountService(string connectionString) : IAccountService
             await activityCommand.ExecuteNonQueryAsync(cancellationToken);
         }
         var user = await GetUserByIdAsync(connection, transaction, userId, cancellationToken);
+        await using (var historyCommand = new NpgsqlCommand("""
+            INSERT INTO history_events
+                (company_id, actor_user_id, actor_name, action, resource_type, result)
+            VALUES
+                (@companyId, @actorUserId, @actorName, 'auth.signed_in', 'authentication', 'success');
+            """, connection, transaction))
+        {
+            historyCommand.Parameters.AddWithValue("companyId", user.CompanyId);
+            historyCommand.Parameters.AddWithValue("actorUserId", user.Id);
+            historyCommand.Parameters.AddWithValue("actorName", user.FullName);
+            await historyCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
         return new CreatedSession(token, expiresAt, user);
     }
 

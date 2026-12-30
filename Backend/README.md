@@ -14,13 +14,38 @@ The non-secret connection settings are in `appsettings.json`. Set the password l
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:Finora" \
-  "Host=127.0.0.1;Port=5433;Database=finora_db;Username=finora_user;Password=<Bl11d33Burst@2026$>" \
+  "Host=127.0.0.1;Port=5433;Database=finora_db;Username=finora_user;Password=<YOUR_POSTGRES_PASSWORD>" \
   --project Backend/Finora.Api.csproj
 ```
 
 The API reads `ConnectionStrings:Finora`, so an environment variable named
 `ConnectionStrings__Finora` can be used instead. The environment value must contain the complete
 connection string.
+
+## Outgoing email and in-app messages
+
+The notification center can send messages through Gmail SMTP (STARTTLS on port 587) or deliver
+them to active Finora users in the same company. SMTP credentials are read only by the API from
+configuration; never put the app password in source control, frontend code, or a checked-in `.env`
+file. Configure the following environment variables for the API process:
+
+```text
+Email__Smtp__Username=<Gmail account>
+Email__Smtp__Password=<Gmail app password>
+Email__Smtp__From=<verified sender address>
+```
+
+The SMTP host, port, and TLS setting default to Gmail's `smtp.gmail.com:587` with STARTTLS. The
+password must be a Google App Password, entered without display-only spaces. Restart the API after
+changing configuration. Email recipients are limited to 10 validated addresses per message and
+are sent individually; the outbox records queued, delivered, failed, or partial delivery status.
+Existing message records retain a `recorded` status because their delivery was not verified.
+In-app recipients must be active user accounts in the sender's company. Their messages are stored
+in the recipient's notification inbox.
+
+Apply the updated `schema.sql` to an existing database before using delivery status or inbox
+notifications. It adds the notification subject and outbox delivery fields without removing
+existing notification history.
 
 ## Run
 
@@ -47,3 +72,5 @@ run when those changes are intended.
 - API routes enforce the effective permissions for the authenticated session.
 - Login sessions use opaque HttpOnly cookies.
 - Passwords are stored as PBKDF2-SHA256 hashes.
+- Messages submitted in the notification center are recorded in `outbound_messages`; email delivery uses the configured SMTP provider, and in-app delivery creates a notification for each matching active user.
+- For an existing database, apply the updated `schema.sql` before using the message outbox; it adds the message and notification fields and grants message permissions to Master, Administrator, and Gestora profiles.

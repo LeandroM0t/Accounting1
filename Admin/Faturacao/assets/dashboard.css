@@ -287,9 +287,32 @@ input:focus-visible {
 
 .side-nav {
   display: grid;
+  width: 100%;
+  align-items: stretch;
   gap: 4px;
   margin-top: 21px;
   padding-top: 17px;
+}
+
+.side-nav > .nav-link,
+.side-nav > .nav-group,
+.side-nav > .settings-menu-toggle {
+  width: 100%;
+  min-width: 0;
+}
+
+.side-nav > .nav-link.is-active {
+  width: 100%;
+  min-width: 0;
+}
+
+.side-nav .nav-group-heading > .nav-link.is-active {
+  width: auto;
+}
+
+.nav-group-heading {
+  width: 100%;
+  min-width: 0;
 }
 
 .nav-link {
@@ -2206,6 +2229,10 @@ input:focus-visible {
   color: var(--blue-dark);
 }
 
+.notification-filter[data-filter="archived"] {
+  color: #94700b;
+}
+
 .notification-mark-all {
   padding: 7px 0;
   border: 0;
@@ -2221,6 +2248,51 @@ input:focus-visible {
   gap: 10px;
 }
 
+.notification-selection-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #566177;
+  font-size: 10px;
+}
+
+.notification-selection-toolbar[hidden] {
+  display: none;
+}
+
+.notification-selection-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-selection-toolbar input,
+.notification-select input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+
+.notification-delete-selected {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid #e8b6b9;
+  border-radius: 7px;
+  background: #fff3f3;
+  color: #b4232e;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.notification-delete-selected:disabled {
+  opacity: 0.5;
+}
+
 .notification-action-feedback {
   min-height: 0;
   margin: -7px 0;
@@ -2233,6 +2305,8 @@ input:focus-visible {
 }
 
 .notification-card {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) auto auto;
   align-items: start;
@@ -2245,6 +2319,112 @@ input:focus-visible {
 
 .notification-card[hidden] {
   display: none;
+}
+
+.notification-swipe-shell {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background-color: transparent;
+  transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.notification-swipe-shell[hidden] {
+  display: none;
+}
+
+.notification-swipe-action {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  width: 112px;
+  place-items: center;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.notification-swipe-action-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.notification-swipe-action svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.notification-swipe-action[hidden] {
+  display: none;
+}
+
+.notification-swipe-archive {
+  left: 0;
+  border-radius: 16px 0 0 16px;
+}
+
+.notification-swipe-delete {
+  right: 0;
+  border-radius: 0 16px 16px 0;
+}
+
+.notification-swipe-shell.is-archive-revealed .notification-swipe-archive,
+.notification-swipe-shell.is-delete-revealed .notification-swipe-delete {
+  opacity: 1;
+}
+
+.notification-swipe-shell.is-archive-revealing,
+.notification-swipe-shell.is-archive-revealed {
+  background-color: #e4ad1b;
+}
+
+.notification-swipe-shell.is-delete-revealing,
+.notification-swipe-shell.is-delete-revealed {
+  background-color: #d9444f;
+}
+
+.notification-card.is-swiping,
+.notification-card.is-swiped {
+  transform: translateX(var(--swipe-offset, 0));
+  transition: none;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.notification-card.is-swiped {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.notification-card .notification-select {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 14px;
+  display: flex;
+  transform: translateY(-50%);
+}
+
+.notification-card .notification-select[hidden] {
+  display: none;
+}
+
+.notification-list.is-selecting .notification-card {
+  padding-left: 46px;
 }
 
 .notification-card.is-unread {
@@ -4704,6 +4884,10 @@ td a:hover {
     grid-template-columns: 34px minmax(0, 1fr);
   }
 
+  .notification-list.is-selecting .notification-card {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
   .notification-card-status,
   .notification-mark-read {
     grid-column: 2;
@@ -4788,6 +4972,156 @@ body {
 
 .nav-link:hover {
   background: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar {
+  --sidebar-active-bleed-left: 14px;
+  --sidebar-active-bleed-right: 14px;
+}
+
+body.finora-app-layout .dashboard-shell .sidebar {
+  --sidebar-active-bleed-left: 22px;
+}
+
+.dashboard-shell.is-sidebar-collapsed .sidebar {
+  --sidebar-active-bleed-left: 10px;
+  --sidebar-active-bleed-right: 10px;
+}
+
+body.finora-app-layout .dashboard-shell.is-sidebar-collapsed .sidebar {
+  --sidebar-active-bleed-left: 18px;
+}
+
+.nav-link.is-active {
+  position: relative;
+  isolation: isolate;
+  border-radius: 5%;
+  background: transparent;
+  box-shadow: none;
+}
+
+.settings-submenu-link.is-active {
+  position: relative;
+  isolation: isolate;
+  border-radius: 5%;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.nav-link.is-active::before,
+.settings-submenu-link.is-active::before {
+  position: absolute;
+  z-index: -1;
+  inset: 2px calc(-1 * var(--sidebar-active-bleed-right)) 2px
+    calc(-1 * var(--sidebar-active-bleed-left));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5%;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.15) 52%,
+    rgba(139, 162, 255, 0.24)
+  );
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.12), 0 7px 18px rgba(0, 0, 0, 0.1);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: finora-sidebar-active-reveal 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  pointer-events: none;
+}
+
+.settings-submenu-link.is-active::before {
+  left: calc(-1 * (var(--sidebar-active-bleed-left) + 33px));
+  border-radius: 5%;
+}
+
+.nav-link.is-active::after,
+.settings-submenu-link.is-active::after {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  right: calc(-1 * var(--sidebar-active-bleed-right));
+  bottom: 2px;
+  width: 4px;
+  border-radius: 0 5% 5% 0;
+  background: #4c8dff;
+  box-shadow: 0 0 14px rgba(76, 141, 255, 0.82);
+  content: "";
+  opacity: 0;
+  transform: scaleY(0.55);
+  transform-origin: center;
+  animation: finora-sidebar-active-accent 300ms 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  pointer-events: none;
+}
+
+.settings-submenu-link.is-active::after {
+  border-radius: 0 5% 5% 0;
+}
+
+.nav-group-heading > .nav-link.is-active::before {
+  right: calc(-1 * (var(--sidebar-active-bleed-right) + 30px));
+}
+
+.nav-group-heading > .nav-link.is-active::after {
+  right: calc(-1 * (var(--sidebar-active-bleed-right) + 30px));
+}
+
+.dashboard-shell.is-sidebar-collapsed .nav-group-heading > .nav-link.is-active::before {
+  right: calc(-1 * var(--sidebar-active-bleed-right));
+}
+
+.dashboard-shell.is-sidebar-collapsed .nav-group-heading > .nav-link.is-active::after {
+  right: calc(-1 * var(--sidebar-active-bleed-right));
+}
+
+.dashboard-shell.is-sidebar-collapsed .settings-submenu-link.is-active::before {
+  left: -7px;
+  right: -7px;
+}
+
+.dashboard-shell.is-sidebar-collapsed .settings-submenu-link.is-active::after {
+  right: -7px;
+}
+
+.nav-link.is-active:hover,
+.settings-submenu-link.is-active:hover {
+  background: transparent;
+}
+
+.nav-link.is-active > svg,
+.settings-submenu-link.is-active > svg {
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.35));
+  animation: finora-sidebar-icon-arrive 360ms 70ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes finora-sidebar-active-reveal {
+  from {
+    opacity: 0.45;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes finora-sidebar-active-accent {
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes finora-sidebar-icon-arrive {
+  from {
+    opacity: 0.65;
+    transform: translateX(-3px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 
 .dashboard-main {
@@ -5040,6 +5374,24 @@ body {
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
+.notification-card.is-swiping,
+.notification-card.is-swiped,
+.notification-card.is-swiping:hover,
+.notification-card.is-swiped:hover {
+  transform: translateX(var(--swipe-offset, 0));
+}
+
+.notification-card.is-swiping {
+  will-change: transform;
+}
+
+.notification-card.is-swiping,
+.notification-card.is-swiped {
+  background-color: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 @media (max-width: 820px) {
   .topbar {
     background: rgba(255, 255, 255, 0.88);
@@ -5071,8 +5423,21 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .nav-link.is-active::before,
+  .nav-link.is-active::after,
+  .nav-link.is-active > svg,
+  .settings-submenu-link.is-active::before,
+  .settings-submenu-link.is-active::after,
+  .settings-submenu-link.is-active > svg {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
   .metric-card,
   .notification-card,
+  .notification-swipe-shell,
+  .notification-swipe-action,
   .button {
     transition: none;
   }

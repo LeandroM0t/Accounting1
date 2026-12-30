@@ -147,6 +147,23 @@
       ?.setAttribute("aria-label", `Empresa atual: ${user.companyName || "Finora"}`);
   }
 
+  async function recordActivity(activity) {
+    if (window.finoraAuth.isDemo) return;
+    try {
+      await window.finoraApi.request("/history/activity", {
+        method: "POST",
+        body: JSON.stringify(activity),
+        keepalive: true,
+      });
+    } catch (error) {
+      console.error("Finora activity could not be recorded.", error);
+    }
+  }
+
+  async function recordPageView(pageName) {
+    await recordActivity({ page: pageName });
+  }
+
   async function loadSession() {
     try {
       const payload = await window.finoraApi.request("/auth/me");
@@ -179,6 +196,7 @@
       }
       updateNavigation(user);
       updateIdentity(user);
+      await recordPageView(pageName);
       document.documentElement.classList.remove("auth-pending");
       return user;
     } catch (error) {
@@ -210,6 +228,7 @@
     ready: null,
     user: null,
     applyPermissions: applyRouteVisibility,
+    recordActivity,
     logout: async () => {
       await window.finoraApi.request("/auth/logout", { method: "POST" });
       window.location.replace(loginUrl(false));

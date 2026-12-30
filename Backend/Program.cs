@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Net;
+using System.Net.Mail;
 using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
 using System.Security.Cryptography.X509Certificates;
@@ -64,6 +65,8 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 builder.Services.AddScoped<IAccountService>(_ => new AccountService(connectionString));
+builder.Services.Configure<SmtpEmailOptions>(builder.Configuration.GetSection("Email:Smtp"));
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApiDocument(options =>
 {
@@ -129,18 +132,29 @@ api.AddEndpointFilter(async (context, next) =>
 
     httpContext.Items["Finora.AuthenticatedUser"] = user;
     var isLogout = path == "/api/v1/auth/logout" && method == "POST";
+    var isActivityRecord = path == "/api/v1/history/activity" && method == "POST";
+    var isNotificationList = path == "/api/v1/notifications" && method == "GET";
+    var pathSegments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+    var isNotificationRead = method == "POST" && pathSegments.Length == 5
+        && pathSegments[0] == "api" && pathSegments[1] == "v1"
+        && pathSegments[2] == "notifications" && pathSegments[4] == "read";
+    var isNotificationRequest = isNotificationList || isNotificationRead
+        || (path == "/api/v1/notifications/read-all" && method == "POST");
     var isClientDataRequest = method == "GET"
         && (path == "/api/v1/client-workspace" || path == "/api/v1/portal");
     var isClientProfileUpdate = method == "PUT" && path == "/api/v1/client-workspace/client";
-    if (user.ClientId is not null && !isClientDataRequest && !isClientProfileUpdate && !isLogout)
+    if (user.ClientId is not null && !isClientDataRequest && !isClientProfileUpdate
+        && !isLogout && !isActivityRecord && !isNotificationRequest)
         return Results.Forbid();
     if (user.ClientId is null
         && (path.StartsWith("/api/v1/portal", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/client-workspace", StringComparison.Ordinal)))
         return Results.Forbid();
 
-    var requiredPermission = isLogout ? null : GetRequiredPermission(method, path);
-    if (!isLogout && requiredPermission is null)
+    var requiredPermission = isLogout || isActivityRecord || isNotificationRequest
+        ? null
+        : GetRequiredPermission(method, path);
+    if (!isLogout && !isActivityRecord && !isNotificationRequest && requiredPermission is null)
         return Results.Forbid();
     if (requiredPermission is not null)
     {
@@ -166,9 +180,15 @@ api.AddEndpointFilter(async (context, next) =>
     var responseStatus = response is IStatusCodeHttpResult statusResult
         ? statusResult.StatusCode ?? StatusCodes.Status200OK
         : StatusCodes.Status200OK;
-    if (responseStatus is >= 200 and < 300
+    if (isLogout && responseStatus is >= 200 and < 300)
+    {
+        await RecordHistoryEventAsync(
+            connectionString, user, "auth.signed_out", "authentication", null,
+            httpContext.RequestAborted);
+    }
+    else if (responseStatus is >= 200 and < 300
         && (method is "POST" or "PUT" or "PATCH" or "DELETE")
-        && TryGetHistoryResource(path, out var resourceType, out var resourceId))
+        && TryGetHistoryResource(path, user, out var resourceType, out var resourceId))
     {
         await RecordHistoryEventAsync(
             connectionString, user, GetHistoryAction(method), resourceType, resourceId,
@@ -199,7 +219,237 @@ api.MapGet("/health/ready", async (ILogger<Program> logger) =>
     }
 });
 
+api.MapGet("/messages", async (HttpContext httpContext, CancellationToken cancellationToken) =>
+{
+    var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
+    await using var connection = await OpenConnectionAsync(connectionString);
+    await using var command = new NpgsqlCommand("""
+        SELECT message_id, recipients, channel, subject, body, created_at, delivery_status
+        FROM outbound_messages
+        WHERE company_id = @companyId
+        ORDER BY message_id DESC
+        LIMIT 100;
+        """, connection);
+    command.Parameters.AddWithValue("companyId", user.CompanyId);
+    await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+    var messages = new List<OutboundMessageResponse>();
+    while (await reader.ReadAsync(cancellationToken))
+    {
+        messages.Add(new OutboundMessageResponse(
+            reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
+            reader.GetString(3), reader.GetString(4), reader.GetDateTime(5),
+            reader.GetString(6)));
+    }
+
+    return Results.Ok(new { data = messages });
+}).WithSummary("List the latest messages recorded by the current company.");
+
+api.MapPost("/messages", async Task<IResult> (
+    OutboundMessageInput input,
+    HttpContext httpContext,
+    IEmailSender emailSender,
+    ILogger<Program> logger,
+    CancellationToken cancellationToken) =>
+{
+    var recipientsInput = input.Recipients?.Trim();
+    var channel = input.Channel?.Trim();
+    var subject = input.Subject?.Trim();
+    var body = input.Body?.Trim();
+    if (string.IsNullOrWhiteSpace(recipientsInput) || recipientsInput.Length > 800)
+        return Invalid("recipients", "Enter recipients using at most 800 characters.");
+    if (channel is not ("in-app" or "email"))
+        return Invalid("channel", "Choose a supported message channel.");
+    if (string.IsNullOrWhiteSpace(subject) || subject.Length > 120)
+        return Invalid("subject", "Enter a subject using at most 120 characters.");
+    if (string.IsNullOrWhiteSpace(body) || body.Length > 2000
+        || body.Any(character => char.IsControl(character)
+            && character is not '\n' and not '\r' and not '\t'))
+        return Invalid("body", "Enter a message using at most 2000 characters.");
+    if (subject.Any(char.IsControl))
+        return Invalid("subject", "The subject contains unsupported characters.");
+
+    var recipientEmails = recipientsInput.Split(',', StringSplitOptions.TrimEntries);
+    if (recipientEmails.Length is < 1 or > 10
+        || recipientEmails.Any(address => !ValidRequiredEmail(address)))
+        return Invalid("recipients", "Enter up to 10 valid email addresses, separated by commas.");
+    recipientEmails = recipientEmails.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    if (channel == "email" && !emailSender.IsConfigured)
+        return Results.Json(
+            new { error = new { code = "email_provider_not_configured", message = "Email delivery is not configured on the server." } },
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
+    var recipientUserIds = new List<int>();
+    await using var connection = await OpenConnectionAsync(connectionString);
+    await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+    if (channel == "in-app")
+    {
+        await using var recipientsCommand = new NpgsqlCommand("""
+            SELECT user_id, lower(email)
+            FROM app_users
+            WHERE company_id = @companyId
+              AND status = 'active'
+              AND lower(email) = ANY(@recipients);
+            """, connection, transaction);
+        recipientsCommand.Parameters.AddWithValue("companyId", user.CompanyId);
+        recipientsCommand.Parameters.AddWithValue(
+            "recipients", NpgsqlDbType.Array | NpgsqlDbType.Varchar,
+            recipientEmails.Select(address => address.ToLowerInvariant()).ToArray());
+        await using var recipientsReader = await recipientsCommand.ExecuteReaderAsync(cancellationToken);
+        var matchedEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (await recipientsReader.ReadAsync(cancellationToken))
+        {
+            recipientUserIds.Add(recipientsReader.GetInt32(0));
+            matchedEmails.Add(recipientsReader.GetString(1));
+        }
+        await recipientsReader.CloseAsync();
+        if (matchedEmails.Count != recipientEmails.Length)
+            return Results.Json(
+                new { error = new { code = "in_app_recipient_not_found", message = "Every in-app recipient must be an active user in this company." } },
+                statusCode: StatusCodes.Status422UnprocessableEntity);
+    }
+
+    await using var command = new NpgsqlCommand("""
+        INSERT INTO outbound_messages
+            (company_id, created_by_user_id, recipients, channel, subject, body, delivery_status)
+        VALUES (@companyId, @userId, @recipients, @channel, @subject, @body, @deliveryStatus)
+        RETURNING message_id, created_at;
+        """, connection, transaction);
+    command.Parameters.AddWithValue("companyId", user.CompanyId);
+    command.Parameters.AddWithValue("userId", user.Id);
+    command.Parameters.AddWithValue("recipients", string.Join(", ", recipientEmails));
+    command.Parameters.AddWithValue("channel", channel);
+    command.Parameters.AddWithValue("subject", subject);
+    command.Parameters.AddWithValue("body", body);
+    command.Parameters.AddWithValue("deliveryStatus", channel == "email" ? "queued" : "delivered");
+    await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+    await reader.ReadAsync(cancellationToken);
+    var message = new OutboundMessageResponse(
+        reader.GetInt64(0), string.Join(", ", recipientEmails), channel, subject, body,
+        reader.GetDateTime(1), channel == "email" ? "queued" : "delivered");
+    await reader.CloseAsync();
+
+    if (channel == "in-app")
+    {
+        foreach (var recipientUserId in recipientUserIds)
+        {
+            await using var notificationCommand = new NpgsqlCommand("""
+                INSERT INTO notifications (notification_id, user_id, subject, message)
+                VALUES (@notificationId, @userId, @subject, @message);
+                """, connection, transaction);
+            notificationCommand.Parameters.AddWithValue("notificationId", Guid.NewGuid().ToString("N"));
+            notificationCommand.Parameters.AddWithValue("userId", recipientUserId);
+            notificationCommand.Parameters.AddWithValue("subject", subject);
+            notificationCommand.Parameters.AddWithValue("message", body);
+            await notificationCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    await transaction.CommitAsync(cancellationToken);
+    if (channel == "email")
+    {
+        var sentCount = 0;
+        try
+        {
+            foreach (var recipient in recipientEmails)
+            {
+                await emailSender.SendAsync(recipient, subject, body, cancellationToken);
+                sentCount++;
+            }
+        }
+        catch (SmtpException exception)
+        {
+            logger.LogError(exception, "SMTP delivery failed for outbound message {MessageId}.", message.Id);
+            var status = sentCount == 0 ? "failed" : "partially_sent";
+            await UpdateMessageDeliveryStatusAsync(
+                connectionString, message.Id, status, cancellationToken);
+            return Results.Json(
+                new
+                {
+                    error = new
+                    {
+                        code = "email_delivery_failed",
+                        message = sentCount == 0
+                            ? "The email could not be delivered. Check the SMTP server configuration and try again."
+                            : "The email was only delivered to some recipients. Check the message status before retrying."
+                    },
+                    deliveryStatus = status
+                },
+                statusCode: StatusCodes.Status502BadGateway);
+        }
+
+        await UpdateMessageDeliveryStatusAsync(
+            connectionString, message.Id, "delivered", cancellationToken);
+        message = message with { DeliveryStatus = "delivered" };
+    }
+
+    return Results.Ok(new { data = message, recipientCount = recipientEmails.Length });
+}).WithSummary("Record a message for the current company.");
+
 api.MapAccountEndpoints();
+
+api.MapGet("/notifications", async (
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
+{
+    var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
+    await using var connection = await OpenConnectionAsync(connectionString);
+    await using var command = new NpgsqlCommand("""
+        SELECT notification_id, subject, message, created_at, read_at
+        FROM notifications
+        WHERE user_id = @userId
+        ORDER BY created_at DESC, notification_id;
+        """, connection);
+    command.Parameters.AddWithValue("userId", user.Id);
+    await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+    var notifications = new List<InboxNotificationResponse>();
+    while (await reader.ReadAsync(cancellationToken))
+    {
+        notifications.Add(new InboxNotificationResponse(
+            reader.GetString(0), reader.GetString(1), reader.GetString(2),
+            reader.GetDateTime(3), reader.IsDBNull(4) ? null : reader.GetDateTime(4)));
+    }
+    return Results.Ok(new { data = notifications });
+});
+
+api.MapPost("/notifications/read-all", async (
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
+{
+    var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
+    await using var connection = await OpenConnectionAsync(connectionString);
+    await using var command = new NpgsqlCommand("""
+        UPDATE notifications
+        SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+        WHERE user_id = @userId;
+        """, connection);
+    command.Parameters.AddWithValue("userId", user.Id);
+    await command.ExecuteNonQueryAsync(cancellationToken);
+    return Results.NoContent();
+});
+
+api.MapPost("/notifications/{id}/read", async Task<IResult> (
+    string id,
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
+{
+    if (!RequiredText(id, 100, out var notificationId))
+        return Invalid("id", "The notification ID is invalid.");
+
+    var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
+    await using var connection = await OpenConnectionAsync(connectionString);
+    await using var command = new NpgsqlCommand("""
+        UPDATE notifications
+        SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+        WHERE notification_id = @notificationId AND user_id = @userId;
+        """, connection);
+    command.Parameters.AddWithValue("notificationId", notificationId);
+    command.Parameters.AddWithValue("userId", user.Id);
+    if (await command.ExecuteNonQueryAsync(cancellationToken) == 0)
+        return Results.NotFound();
+    return Results.NoContent();
+});
 
 api.MapGet("/history", async (
     HttpRequest request,
@@ -260,6 +510,45 @@ api.MapGet("/history", async (
         hasMore,
         nextCursor = hasMore && events.Count > 0 ? (long?)events[^1].Id : null
     });
+});
+
+api.MapPost("/history/activity", async (
+    HistoryActivityInput input,
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
+{
+    string action;
+    string resourceType;
+    string? resourceId;
+    if (input.Page is not null && input.Action is null
+        && RequiredText(input.Page, 64, out var page)
+        && page.All(character => char.IsAsciiLetterOrDigit(character) || character == '-'))
+    {
+        action = "page.viewed";
+        resourceType = "pages";
+        resourceId = page;
+    }
+    else if (input.Page is null && input.Action is (
+        "notification.read" or "notifications.marked_read" or "notification.archived"
+        or "notification.restored" or "notifications.deleted"))
+    {
+        action = input.Action;
+        resourceType = "notifications";
+        resourceId = null;
+    }
+    else
+    {
+        return Invalid("activity", "The activity type or page identifier is invalid.");
+    }
+
+    await RecordHistoryEventAsync(
+        connectionString,
+        AccountEndpoints.GetAuthenticatedUser(httpContext),
+        action,
+        resourceType,
+        resourceId,
+        cancellationToken);
+    return Results.NoContent();
 });
 
 api.MapPost("/history/workflows", async (
@@ -1064,6 +1353,8 @@ static string? GetRequiredPermission(string method, string path)
 {
     var isRead = method is "GET" or "HEAD";
     var action = isRead ? "view" : "manage";
+    if (path.StartsWith("/api/v1/messages", StringComparison.Ordinal))
+        return $"notifications.{action}";
     if (path.StartsWith("/api/v1/history/workflows", StringComparison.Ordinal))
         return "workflows.manage";
     if (path.StartsWith("/api/v1/history", StringComparison.Ordinal))
@@ -1094,14 +1385,45 @@ static string? GetRequiredPermission(string method, string path)
     return null;
 }
 
-static bool TryGetHistoryResource(
-    string path, out string resourceType, out string? resourceId)
+static bool ValidRequiredEmail(string value) =>
+    value.Length <= 254
+    && new EmailAddressAttribute().IsValid(value)
+    && MailAddress.TryCreate(value, out var parsed)
+    && string.Equals(parsed.Address, value, StringComparison.OrdinalIgnoreCase);
+
+static async Task UpdateMessageDeliveryStatusAsync(
+    string connectionString,
+    long messageId,
+    string status,
+    CancellationToken cancellationToken)
 {
+    await using var connection = await OpenConnectionAsync(connectionString);
+    await using var command = new NpgsqlCommand("""
+        UPDATE outbound_messages
+        SET delivery_status = @status,
+            delivered_at = CASE WHEN @status = 'delivered' THEN CURRENT_TIMESTAMP ELSE NULL END
+        WHERE message_id = @messageId;
+        """, connection);
+    command.Parameters.AddWithValue("status", status);
+    command.Parameters.AddWithValue("messageId", messageId);
+    await command.ExecuteNonQueryAsync(cancellationToken);
+}
+
+static bool TryGetHistoryResource(
+    string path, AuthenticatedUser user, out string resourceType, out string? resourceId)
+{
+    if (path == "/api/v1/client-workspace/client")
+    {
+        resourceType = "clients";
+        resourceId = user.ClientId?.ToString(CultureInfo.InvariantCulture);
+        return true;
+    }
+
     var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
     resourceType = segments.Length > 2 ? segments[2] : "";
     resourceId = segments.Length > 3 ? segments[3] : null;
     return resourceType is "companies" or "clients" or "products" or "invoices"
-        or "users" or "profiles" or "client-users";
+        or "users" or "profiles" or "client-users" or "messages";
 }
 
 static string GetHistoryAction(string method) => method switch
@@ -1239,6 +1561,13 @@ record InvoiceResponse(
     decimal TaxRate, decimal Discount, decimal Total, DateTime CreatedAt,
     List<InvoiceItemResponse> Items);
 record HistoryWorkflowInput(string? Action, string? ResourceId);
+record HistoryActivityInput(string? Page, string? Action);
 record HistoryEventResponse(
     long Id, int? ActorUserId, string ActorName, string Action,
     string ResourceType, string? ResourceId, string Result, DateTime OccurredAt);
+record OutboundMessageInput(string? Recipients, string? Channel, string? Subject, string? Body);
+record OutboundMessageResponse(
+    long Id, string Recipients, string Channel, string Subject, string Body, DateTime CreatedAt,
+    string DeliveryStatus);
+record InboxNotificationResponse(
+    string Id, string Subject, string Message, DateTime CreatedAt, DateTime? ReadAt);
