@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("SeedMaster")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+86fb8e7c4329951f928f958c1ded248184498fbd")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fb5e40409cfda5b73a7306d807e395a94deccd79")]
 [assembly: System.Reflection.AssemblyProductAttribute("SeedMaster")]
 [assembly: System.Reflection.AssemblyTitleAttribute("SeedMaster")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

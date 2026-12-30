@@ -1,14 +1,14 @@
 {
   "version": 2,
-  "dgSpecHash": "BdVRruzz+Kc=",
+  "dgSpecHash": "xuFgf2+GDgk=",
   "success": true,
-  "projectFilePath": "D:\\My apps\\My app\\Accounting\\Finora\\SeedMaster.csproj",
+  "projectFilePath": "/home/luvflava/Desktop/My Apps/Accounting/Accounting1/Finora/SeedMaster.csproj",
   "expectedPackageFiles": [
-    "C:\\Users\\henri\\.nuget\\packages\\system.configuration.configurationmanager\\10.0.0\\system.configuration.configurationmanager.10.0.0.nupkg.sha512",
-    "C:\\Users\\henri\\.nuget\\packages\\system.data.oledb\\10.0.0\\system.data.oledb.10.0.0.nupkg.sha512",
-    "C:\\Users\\henri\\.nuget\\packages\\system.diagnostics.eventlog\\10.0.0\\system.diagnostics.eventlog.10.0.0.nupkg.sha512",
-    "C:\\Users\\henri\\.nuget\\packages\\system.diagnostics.performancecounter\\10.0.0\\system.diagnostics.performancecounter.10.0.0.nupkg.sha512",
-    "C:\\Users\\henri\\.nuget\\packages\\system.security.cryptography.protecteddata\\10.0.0\\system.security.cryptography.protecteddata.10.0.0.nupkg.sha512"
+    "/home/luvflava/.nuget/packages/system.configuration.configurationmanager/10.0.0/system.configuration.configurationmanager.10.0.0.nupkg.sha512",
+    "/home/luvflava/.nuget/packages/system.data.oledb/10.0.0/system.data.oledb.10.0.0.nupkg.sha512",
+    "/home/luvflava/.nuget/packages/system.diagnostics.eventlog/10.0.0/system.diagnostics.eventlog.10.0.0.nupkg.sha512",
+    "/home/luvflava/.nuget/packages/system.diagnostics.performancecounter/10.0.0/system.diagnostics.performancecounter.10.0.0.nupkg.sha512",
+    "/home/luvflava/.nuget/packages/system.security.cryptography.protecteddata/10.0.0/system.security.cryptography.protecteddata.10.0.0.nupkg.sha512"
   ],
   "logs": []
 }
