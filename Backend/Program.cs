@@ -65,7 +65,12 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 builder.Services.AddScoped<IAccountService>(_ => new AccountService(connectionString));
-builder.Services.Configure<SmtpEmailOptions>(builder.Configuration.GetSection("Email:Smtp"));
+builder.Services.Configure<SmtpEmailOptions>(options =>
+{
+    builder.Configuration.GetSection("Email:Smtp").Bind(options);
+    if (string.IsNullOrWhiteSpace(options.Password))
+        options.Password = builder.Configuration["Email:AppPassword"] ?? "";
+});
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApiDocument(options =>
@@ -111,6 +116,7 @@ app.MapGet("/", () => Results.Ok(new
 }));
 
 var api = app.MapGroup("/api/v1");
+api.MapPasswordResetEndpoints(connectionString);
 
 api.AddEndpointFilter(async (context, next) =>
 {
@@ -121,6 +127,7 @@ api.AddEndpointFilter(async (context, next) =>
         || (path == "/api/v1/auth/bootstrap" && method == "POST")
         || (path == "/api/v1/auth/login" && method == "POST")
         || (path == "/api/v1/auth/me" && method == "GET")
+        || (path == "/api/v1/auth/password/forgot" && method == "POST")
         || path is "/api/v1/health" or "/api/v1/health/ready")
         return await next(context);
 
@@ -1325,6 +1332,8 @@ api.MapPost("/invoices", async Task<IResult> (InvoiceInput input, HttpContext ht
         });
     }
 });
+
+
 
 if (hasLanCertificate)
     app.Run();

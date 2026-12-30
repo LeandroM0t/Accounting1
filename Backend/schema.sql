@@ -502,3 +502,10 @@ CREATE INDEX IF NOT EXISTS ix_outbound_messages_company_created
     ON outbound_messages (company_id, message_id DESC);
 
 COMMIT;
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    token_hash text PRIMARY KEY,
+    user_id integer NOT NULL REFERENCES app_users(user_id) ON DELETE CASCADE,
+    expires_at timestamp with time zone NOT NULL,
+    used_at timestamp with time zone
+);

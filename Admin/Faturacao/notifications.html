@@ -9,13 +9,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/dashboard.css?v=25" />
+    <link rel="stylesheet" href="assets/dashboard.css?v=26" />
     <link rel="stylesheet" href="../../Assets/app-controls.css?v=16" />
     <script src="../../Assets/auth-client.js" defer></script>
     <script src="assets/js/auth-guard.js?v=6" defer></script>
     <script src="../../Assets/app-controls.js?v=9" defer></script>
     <script src="assets/js/sidebar.js?v=10" defer></script>
-    <script src="assets/js/notifications.js?v=11" defer></script>
+    <script src="assets/js/notifications.js?v=12" defer></script>
   </head>
   <body>
     <div class="dashboard-shell notifications-page">
@@ -137,6 +137,18 @@
           <button class="button button-primary" type="submit">Enviar mensagem</button>
         </div>
       </form>
+    </dialog>
+    <dialog class="invoice-dialog notification-email-success-dialog" id="notificationEmailSuccessDialog" aria-labelledby="notificationEmailSuccessTitle">
+      <div class="notification-email-success-content">
+        <h2 id="notificationEmailSuccessTitle">E-mail enviado com sucesso</h2>
+        <svg class="notification-email-success-check" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="22" />
+          <path d="m14 24 7 7 14-15" />
+        </svg>
+        <form method="dialog">
+          <button class="button button-primary" type="submit">Fechar</button>
+        </form>
+      </div>
     </dialog>
   </body>
 </html>

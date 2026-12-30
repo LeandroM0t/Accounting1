@@ -2584,6 +2584,47 @@ input:focus-visible {
   width: min(660px, calc(100vw - 32px));
 }
 
+.notification-email-success-dialog {
+  width: min(360px, calc(100vw - 32px));
+}
+
+.notification-email-success-content {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 28px 24px 24px;
+  text-align: center;
+}
+
+.notification-email-success-content h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.notification-email-success-check {
+  width: 48px;
+  height: 48px;
+}
+
+.notification-email-success-check circle {
+  fill: #e8f5ec;
+  stroke: #2f8f52;
+  stroke-width: 2;
+}
+
+.notification-email-success-check path {
+  fill: none;
+  stroke: #2f8f52;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.notification-email-success-content form {
+  display: block;
+  padding: 0;
+}
+
 .notification-compose-dialog form {
   display: grid;
   gap: 14px;

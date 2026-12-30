@@ -35,6 +35,8 @@ Email__Smtp__Password=<Gmail app password>
 Email__Smtp__From=<verified sender address>
 ```
 
+For existing setups that store the app password as `Email__AppPassword`, the API uses it
+when `Email__Smtp__Password` is unset.
 The SMTP host, port, and TLS setting default to Gmail's `smtp.gmail.com:587` with STARTTLS. The
 password must be a Google App Password, entered without display-only spaces. Restart the API after
 changing configuration. Email recipients are limited to 10 validated addresses per message and

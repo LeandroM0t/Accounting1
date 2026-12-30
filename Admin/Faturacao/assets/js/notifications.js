@@ -5,6 +5,7 @@ const notificationState = window.finoraNotificationState;
 const notificationActionFeedback = document.getElementById("notificationActionFeedback");
 const notificationComposeDialog = document.getElementById("notificationComposeDialog");
 const notificationComposeForm = document.getElementById("notificationComposeForm");
+const notificationEmailSuccessDialog = document.getElementById("notificationEmailSuccessDialog");
 const notificationOutboxList = document.getElementById("notificationOutboxList");
 const notificationList = document.getElementById("notificationList");
 const notificationSelectionToolbar = document.getElementById("notificationSelectionToolbar");
@@ -589,9 +590,13 @@ notificationComposeForm.addEventListener("submit", async (event) => {
         renderOutboundMessages();
         notificationComposeForm.reset();
         notificationComposeDialog.close();
-        notificationActionFeedback.textContent = translate(response.data.channel === "email"
-            ? "E-mail enviado."
-            : `Notificação entregue a ${response.recipientCount} utilizador(es).`);
+        if (response.data.channel === "email") {
+            notificationActionFeedback.textContent = translate("E-mail enviado com sucesso.");
+            notificationEmailSuccessDialog.showModal();
+        } else {
+            notificationActionFeedback.textContent =
+                translate(`Notificação entregue a ${response.recipientCount} utilizador(es).`);
+        }
     } catch (error) {
         console.error("Finora outgoing message could not be recorded.", error);
         notificationActionFeedback.textContent =
