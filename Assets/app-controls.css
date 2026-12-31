@@ -203,20 +203,22 @@ textarea:disabled,
 
 .finora-notification-count {
   position: absolute;
-  top: -3px;
-  right: -5px;
+  top: -5px;
+  right: -7px;
   display: grid;
-  min-width: 17px;
-  height: 17px;
+  min-width: 21px;
+  height: 21px;
   place-items: center;
-  padding: 0 4px;
-  border: 1px solid #fff;
+  padding: 0 5px;
+  border: 2px solid #fff;
   border-radius: 999px;
   background: #d33f49;
   color: #fff;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
 }
 
 .finora-notification-dot[hidden],

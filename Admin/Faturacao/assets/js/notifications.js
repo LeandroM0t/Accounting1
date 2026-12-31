@@ -28,6 +28,22 @@ let outboundCards = [];
 let outboundMessagesLoaded = false;
 let activeFilter = "all";
 let isSelectingNotifications = false;
+let inboxInitialLoadComplete = false;
+let notificationRecipientUsers = [];
+let notificationRecipientProfiles = [];
+let notificationRecipientCompanies = [];
+let notificationAttachments = [];
+let notificationAttachmentReadsPending = 0;
+const notificationEmojiCategories = {
+    smileys: ["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🥳","😏","😒","😞","😔","😟","😕","🙁","☹️","😣","😖","😫","😩","🥺","😢","😭","😤","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫","🤥","😶","😐","😑","😬","🙄","😮","😯","😲","🥱","😴","🤤","😪","😵","🤐","🥴","🤢","🤮","🤧","😷","🤒","🤕"],
+    gestures: ["👍","👎","👌","🤌","🤏","✌️","🤞","🤟","🤘","🤙","👈","👉","👆","👇","☝️","✋","🤚","🖐️","🖖","👋","🤝","👏","🙌","👐","🤲","🙏","✍️","💪","🦾","🦿","🫶","🫱","🫲","🫳","🫴","👊","🤛","🤜","👆","👇","👈","👉","☝️","👋","🤙","🖕","💅"],
+    people: ["👶","🧒","👦","👧","🧑","👨","👩","🧓","👴","👵","👨‍💼","👩‍💼","👨‍🎓","👩‍🎓","👨‍⚕️","👩‍⚕️","👨‍🍳","👩‍🍳","👨‍🔧","👩‍🔧","👨‍🏭","👩‍🏭","👨‍💻","👩‍💻","👨‍🎤","👩‍🎤","👨‍🎨","👩‍🎨","👨‍✈️","👩‍✈️","🕵️","💃","🕺","👯","👫","👬","👭","👪","🤰","🤱","🧑‍🍼","👼","🎅","🤶","🧙","🧚","🧛","🧜","🧝","🧞","🧟"],
+    animals: ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐻‍❄️","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🙈","🙉","🙊","🐔","🐧","🐦","🐤","🦆","🦅","🦉","🦇","🐺","🐗","🐴","🦄","🐝","🐛","🦋","🐌","🐞","🐜","🪲","🪳","🦟","🦗","🕷️","🦂","🐢","🐍","🦎","🦖","🦕","🐙","🦑","🦐","🦞","🦀","🐡","🐠","🐟","🐬","🐳","🐋","🦈","🐊","🐅","🐆","🦓","🦍","🦧","🦣","🐘","🦛","🦏","🐪","🐫","🦒","🦘","🐃","🐂","🐄","🐎","🐖","🐏","🐑","🦙","🐐","🦌","🐕","🐩","🦮","🐕‍🦺","🐈","🐈‍⬛","🪶","🦚","🦜","🦢","🦩","🕊️","🐇","🦝","🦨","🦦","🦥","🐁","🐀","🐿️","🦔"],
+    food: ["🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🫐","🍈","🍒","🍑","🥭","🍍","🥥","🥝","🍅","🍆","🥑","🥦","🥬","🥒","🌶️","🫑","🌽","🥕","🫒","🧄","🧅","🥔","🍠","🥐","🥯","🍞","🥖","🥨","🧀","🥚","🍳","🧈","🥞","🧇","🥓","🥩","🍗","🍖","🦴","🌭","🍔","🍟","🍕","🥪","🥙","🧆","🌮","🌯","🫔","🥗","🥘","🫕","🥫","🍝","🍜","🍲","🍛","🍣","🍱","🥟","🦪","🍤","🍙","🍚","🍘","🍥","🥠","🥮","🍢","🍡","🍧","🍨","🍦","🥧","🧁","🍰","🎂","🍮","🍭","🍬","🍫","🍿","🍩","🍪","🌰","🥜","🍯","🥛","🍼","☕","🫖","🍵","🥤","🧋","🍺","🍻","🥂","🍷","🥃","🍸","🍹","🧉","🧃","🧊","🍾"],
+    objects: ["⌚","📱","💻","⌨️","🖥️","🖨️","🖱️","🖲️","🕹️","🗜️","💽","💾","💿","📀","📷","📸","📹","🎥","📽️","🎞️","📞","☎️","📟","📺","📻","🎙️","🎚️","🎛️","🧭","⏱️","⏲️","⏰","🕰️","⌛","⏳","📡","🔋","🔌","💡","🔦","🕯️","🧯","🛢️","💸","💵","💴","💶","💷","🪙","💳","🧾","💰","💼","📈","📉","📊","🛍️","🎒","👝","👛","👜","💄","💍","💎","🔇","🔈","🔉","🔊","📢","📣","📯","🔔","🔕","🎵","🎶","🎼","🎧","🎤","🎹","🥁","🪘","🎸","🎺","🎷","🪗","🎻","📔","📕","📖","📗","📘","📙","📚","📓","📒","📃","📜","📄","📰","🗞️","📑","🔖","🏷️","✉️","📧","📨","📩","📤","📥","📦","📫","📪","📬","📭","📮","🗳️","✏️","✒️","🖋️","🖊️","🖌️","🖍️","📝","📌","📍","🔗","📎","🖇️","📏","📐","✂️","🗃️","🗄️","🗑️","🔒","🔓","🔏","🔐","🔑","🗝️","🔨","🪓","⛏️","⚒️","🛠️","🗡️","⚔️","🔫","🪃","🏹","🛡️","🪚","🔧","🪛","🔩","⚙️","🗜️","⚖️","🦯","🔗","⛓️","🧰","🧲","🪜","⚗️","🧪","🧫","🧬","🔬","🔭","📡","💉","🩸","💊","🩹","🩼","🩻","🚪","🛗","🪞","🪟","🛏️","🛋️","🪑","🚽","🪠","🚿","🛁","🧴","🧷","🧹","🧺","🧻","🧼","🧽","🧯","🛒","🚬","⚰️","⚱️","🗿","🪦"],
+    symbols: ["❤️","🧡","💛","💚","💙","💜","🤎","🖤","🤍","💔","❤️‍🔥","❤️‍🩹","❣️","💕","💞","💓","💗","💖","💘","💝","💟","☮️","✝️","☪️","🕉️","☸️","✡️","🔯","🕎","☯️","☦️","🛐","⛎","♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓","🆔","⚛️","🉑","☢️","☣️","📴","📳","🈶","🈚","🈸","🈺","🈷️","✴️","🆚","💮","🉐","㊙️","㊗️","🈴","🈵","🈹","🈲","🅰️","🅱️","🆎","🆑","🅾️","🆘","❌","⭕","🛑","⛔","📛","🚫","💯","💢","♨️","🚷","🚯","🚳","🚱","🔞","📵","🚭","❗","❓","‼️","⁉️","❕","❔","〰️","➰","➿","〽️","⚠️","🚸","🔱","⚜️","🔰","♻️","✅","🟢","🟡","🟠","🔴","🟣","🔵","⚫","⚪","🟤","⬛","⬜","◼️","◻️","◾","◽","▪️","▫️","🔶","🔷","🔸","🔹","🔺","🔻","💠","🔘","🔳","🔲","🏧","🚾","♿","🅿️","🛗","🛜","↗️","➡️","↘️","⬇️","↙️","⬅️","↖️","↕️","↔️","↩️","↪️","⤴️","⤵️","🔄","🔃","🔀","🔁","🔂","▶️","⏩","⏭️","⏯️","◀️","⏪","⏮️","🔼","⏫","🔽","⏬","⏸️","⏹️","⏺️","⏏️","🎦","🔅","🔆","➕","➖","➗","✖️","🟰","♾️","💲","©️","®️","™️","〽️"],
+    flags: ["🏁","🚩","🎌","🏴","🏳️","🏳️‍🌈","🏳️‍⚧️","🏴‍☠️","🇦🇴","🇧🇷","🇵🇹","🇺🇸","🇬🇧","🇫🇷","🇩🇪","🇪🇸","🇮🇹","🇳🇱","🇧🇪","🇨🇭","🇨🇦","🇲🇽","🇦🇷","🇨🇱","🇨🇴","🇵🇪","🇨🇳","🇯🇵","🇰🇷","🇮🇳","🇿🇦","🇳🇬","🇰🇪","🇪🇬","🇲🇦","🇩🇿","🇹🇳","🇸🇳","🇲🇿","🇨🇻","🇬🇦","🇨🇬","🇨🇩","🇦🇺","🇳🇿","🇷🇺","🇺🇦","🇵🇱","🇸🇪","🇳🇴","🇩🇰","🇫🇮","🇮🇸","🇮🇪","🇬🇷","🇹🇷","🇸🇦","🇦🇪","🇮🇱","🇪🇬","🇹🇭","🇻🇳","🇮🇩","🇲🇾","🇸🇬","🇵🇭","🇳🇿"]
+};
 
 function loadNotificationIds(key) {
     try {
@@ -152,6 +168,38 @@ function openNotificationDetails(card) {
         notificationDetailMeta.append(term, description);
     });
 
+    const attachmentSection = document.getElementById("notificationDetailAttachments");
+    attachmentSection.replaceChildren();
+    let attachments = [];
+    try {
+        attachments = JSON.parse(card.dataset.messageAttachments || "[]");
+    } catch (error) {
+        console.error("Finora notification attachments could not be read.", error);
+    }
+    attachmentSection.hidden = attachments.length === 0;
+    if (attachments.length > 0) {
+        const heading = document.createElement("h3");
+        heading.textContent = translate("Ficheiros enviados");
+        attachmentSection.append(heading);
+        attachments.forEach((attachment) => {
+            const item = document.createElement("div");
+            item.className = "notification-detail-attachment";
+            const dataUrl = `data:${attachment.contentType};base64,${attachment.base64}`;
+            if (String(attachment.contentType).startsWith("image/")) {
+                const image = document.createElement("img");
+                image.src = dataUrl;
+                image.alt = attachment.name;
+                item.append(image);
+            }
+            const link = document.createElement("a");
+            link.href = dataUrl;
+            link.download = attachment.name;
+            link.textContent = attachment.name;
+            item.append(link);
+            attachmentSection.append(item);
+        });
+    }
+
     if (!notificationDetailDialog.open) notificationDetailDialog.showModal();
     if (!isOutbox && card.dataset.read !== "true") markInboxCardRead(card);
 }
@@ -192,6 +240,7 @@ function renderNotifications() {
     let visibleOutboundCount = 0;
 
     notificationCards.forEach((card) => {
+        card.classList.toggle("is-selection-mode", isSelectingNotifications);
         const isRead = card.dataset.read === "true";
         const isArchived = archivedNotificationIds.has(card.dataset.notificationId);
         const matchesFilter = activeFilter === "archived"
@@ -200,39 +249,47 @@ function renderNotifications() {
                 || (activeFilter === "read" ? isRead : !isRead));
         card.hidden = !matchesFilter;
         const selection = card.querySelector(".notification-select");
-        selection.hidden = !isSelectingNotifications;
-        selection.querySelector("input").checked =
-            selectedNotificationIds.has(card.dataset.notificationId);
+        if (selection) {
+            selection.hidden = !isSelectingNotifications;
+            const input = selection.querySelector("input");
+            if (input) input.checked = selectedNotificationIds.has(card.dataset.notificationId);
+        }
         const archiveLabel = isArchived ? "Restaurar" : "Arquivar";
-        const archiveButton = card.closest(".notification-swipe-shell")
-            .querySelector(".notification-swipe-archive");
-        archiveButton.querySelector(".notification-swipe-label").textContent =
-            translate(archiveLabel);
-        archiveButton.setAttribute(
-            "aria-label", `${translate(archiveLabel)} ${card.querySelector("h2").textContent}`,
-        );
-        card.closest(".notification-swipe-shell").hidden = !matchesFilter;
+        const shell = card.closest(".notification-swipe-shell");
+        if (!shell) return;
+        const archiveButton = shell.querySelector(".notification-swipe-archive");
+        if (!archiveButton) return;
+        const archiveLabelElement = archiveButton.querySelector(".notification-swipe-label");
+        if (archiveLabelElement) archiveLabelElement.textContent = translate(archiveLabel);
+        const title = card.querySelector("h2")?.textContent || "";
+        if (title) archiveButton.setAttribute("aria-label", `${translate(archiveLabel)} ${title}`);
+        shell.hidden = !matchesFilter;
         if (!matchesFilter) closeSwipeAction(card);
         if (matchesFilter) visibleCount += 1;
     });
 
     outboundCards.forEach((card) => {
+        card.classList.toggle("is-selection-mode", isSelectingNotifications);
         const isArchived = archivedNotificationIds.has(card.dataset.notificationId);
         const matchesFilter = activeFilter === "archived" ? isArchived : !isArchived;
         const selection = card.querySelector(".notification-select");
         const archiveLabel = isArchived ? "Restaurar" : "Arquivar";
-        const archiveButton = card.closest(".notification-swipe-shell")
-            .querySelector(".notification-swipe-archive");
-        selection.hidden = !isSelectingNotifications;
-        selection.querySelector("input").checked =
-            selectedNotificationIds.has(card.dataset.notificationId);
-        archiveButton.querySelector(".notification-swipe-label").textContent =
-            translate(archiveLabel);
-        archiveButton.setAttribute(
-            "aria-label", `${translate(archiveLabel)} ${card.querySelector("h2").textContent}`,
-        );
+        const shell = card.closest(".notification-swipe-shell");
+        if (!shell) return;
+        const archiveButton = shell.querySelector(".notification-swipe-archive");
+        if (!archiveButton) return;
+        if (selection) {
+            selection.hidden = !isSelectingNotifications;
+            const input = selection.querySelector("input");
+            if (input) input.checked = selectedNotificationIds.has(card.dataset.notificationId);
+        }
+        const archiveLabelElement = archiveButton.querySelector(".notification-swipe-label");
+        if (archiveLabelElement) archiveLabelElement.textContent = translate(archiveLabel);
+        const title = card.querySelector("h2")?.textContent || "";
+        if (title) archiveButton.setAttribute("aria-label", `${translate(archiveLabel)} ${title}`);
         card.hidden = !matchesFilter;
-        card.closest(".notification-swipe-shell").hidden = !matchesFilter;
+        const outboundShell = card.closest(".notification-swipe-shell");
+        if (outboundShell) outboundShell.hidden = !matchesFilter;
         if (!matchesFilter) closeSwipeAction(card);
         if (matchesFilter) visibleOutboundCount += 1;
     });
@@ -262,6 +319,7 @@ function markNotificationRead(card) {
 
 function closeSwipeAction(card) {
     const shell = card.closest(".notification-swipe-shell");
+    if (!shell) return;
     card.classList.remove("is-swiped", "is-swiping");
     card.style.removeProperty("--swipe-offset");
     shell.classList.remove(
@@ -316,12 +374,14 @@ function deleteNotifications(ids) {
         idsToDelete.has(card.dataset.notificationId));
     notificationCards = notificationCards.filter((card) => {
         if (!idsToDelete.has(card.dataset.notificationId)) return true;
-        card.closest(".notification-swipe-shell").remove();
+        card.closest(".notification-swipe-shell")?.remove();
+        card.remove();
         return false;
     });
     outboundCards = outboundCards.filter((card) => {
         if (!idsToDelete.has(card.dataset.notificationId)) return true;
-        card.closest(".notification-swipe-shell").remove();
+        card.closest(".notification-swipe-shell")?.remove();
+        card.remove();
         return false;
     });
     isSelectingNotifications = false;
@@ -348,7 +408,8 @@ function setupNotificationCard(card) {
 
     const selection = document.createElement("label");
     selection.className = "notification-select";
-    selection.hidden = true;
+    selection.hidden = !isSelectingNotifications;
+    card.classList.toggle("is-selection-mode", isSelectingNotifications);
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     const selectionLabel = card.dataset.outboundMessageId
@@ -512,23 +573,22 @@ function updateNotificationLanguage() {
     notificationCards.forEach((card) => {
         const title = card.querySelector("h2").textContent;
         const shell = card.closest(".notification-swipe-shell");
-        const archiveButton = shell.querySelector(".notification-swipe-archive");
-        const deleteButton = shell.querySelector(".notification-swipe-delete");
+        const archiveButton = shell?.querySelector(".notification-swipe-archive");
+        const deleteButton = shell?.querySelector(".notification-swipe-delete");
         const archiveLabel = archivedNotificationIds.has(card.dataset.notificationId)
             ? "Restaurar"
             : "Arquivar";
-        archiveButton.querySelector(".notification-swipe-label").textContent =
-            translate(archiveLabel);
-        archiveButton.setAttribute("aria-label", `${translate(archiveLabel)} ${title}`);
-        deleteButton.querySelector(".notification-swipe-label").textContent =
-            translate("Eliminar");
-        deleteButton.setAttribute("aria-label", `${translate("Eliminar")} ${title}`);
+        archiveButton?.querySelector(".notification-swipe-label") &&
+            (archiveButton.querySelector(".notification-swipe-label").textContent = translate(archiveLabel));
+        archiveButton?.setAttribute("aria-label", `${translate(archiveLabel)} ${title}`);
+        deleteButton?.querySelector(".notification-swipe-label") &&
+            (deleteButton.querySelector(".notification-swipe-label").textContent = translate("Eliminar"));
+        deleteButton?.setAttribute("aria-label", `${translate("Eliminar")} ${title}`);
         const selectionLabel = card.dataset.outboundMessageId
             ? "Selecionar mensagem"
             : "Selecionar notificação";
-        card.querySelector(".notification-select input").setAttribute(
-            "aria-label", `${translate(selectionLabel)} ${title}`,
-        );
+        card.querySelector(".notification-select input")?.setAttribute(
+            "aria-label", `${translate(selectionLabel)} ${title}`);
     });
     if (outboundMessagesLoaded) renderOutboundMessages();
 }
@@ -550,6 +610,13 @@ function renderOutboundMessages() {
         card.dataset.messageRecipients = message.recipients;
         card.dataset.messageChannel = message.channel;
         card.dataset.messageDeliveryStatus = message.deliveryStatus;
+        card.dataset.messageAttachments = JSON.stringify(
+            (message.attachments || []).map((attachment) => ({
+                name: attachment.name,
+                contentType: attachment.contentType,
+                base64: attachment.base64,
+            })),
+        );
         const icon = document.createElement("span");
         icon.className = "notification-card-icon";
         icon.setAttribute("aria-hidden", "true");
@@ -650,25 +717,36 @@ async function loadInboxNotifications() {
             card.closest(".notification-swipe-shell")?.remove();
             card.remove();
         });
-        notificationList.querySelectorAll("[data-server-notification-id]").forEach((card) => {
-            card.closest(".notification-swipe-shell")?.remove();
-            card.remove();
-        });
-        notificationCards = [];
         const response = await window.finoraApi.request("/notifications");
         if (!Array.isArray(response.data))
             throw new Error("O servidor devolveu notificações num formato inválido.");
+        const existingIds = new Set(notificationCards.map((card) => card.dataset.serverNotificationId));
         response.data.forEach((notification) => {
-            addInboxNotification(notification);
+            const isNew = !existingIds.has(notification.id);
+            addInboxNotification(notification, inboxInitialLoadComplete && isNew);
+            if (isNew) existingIds.add(notification.id);
         });
+        sortInboxNotificationCards();
         persistReadState();
         renderNotifications();
+        inboxInitialLoadComplete = true;
     } catch (error) {
         console.error("Finora inbox notifications could not be loaded.", error);
         notificationActionFeedback.textContent =
             `Não foi possível carregar as notificações: ${error.message}`;
         renderNotifications();
     }
+}
+
+function sortInboxNotificationCards() {
+    const shells = [...notificationList.querySelectorAll(".notification-swipe-shell")];
+    shells.sort((leftShell, rightShell) => {
+        const leftCard = leftShell.querySelector("[data-inbox-notification]");
+        const rightCard = rightShell.querySelector("[data-inbox-notification]");
+        const leftTime = Date.parse(leftCard?.dataset.messageCreatedAt || "") || 0;
+        const rightTime = Date.parse(rightCard?.dataset.messageCreatedAt || "") || 0;
+        return rightTime - leftTime;
+    }).forEach((shell) => notificationList.insertBefore(shell, notificationEmpty));
 }
 
 function addInboxNotification(notification, prepend = false) {
@@ -684,19 +762,31 @@ function addInboxNotification(notification, prepend = false) {
     updateCardReadState(card);
     if (prepend) {
         const shell = card.closest(".notification-swipe-shell");
+        if (!shell) return true;
+        shell.classList.remove("notification-arriving");
+        card.classList.remove("notification-arriving-card");
+        void card.offsetWidth;
         shell.classList.add("notification-arriving");
-        shell.addEventListener("animationend", () => {
+        card.classList.add("notification-arriving-card");
+        const finishArrival = () => {
             shell.classList.remove("notification-arriving");
+            card.classList.remove("notification-arriving-card");
+        };
+        card.addEventListener("animationend", (event) => {
+            if (event.animationName === "notification-inbox-card-arrival") finishArrival();
         }, { once: true });
-        window.setTimeout(() => shell.classList.remove("notification-arriving"), 600);
+        window.setTimeout(finishArrival, 820);
     }
     if (notification.readAt) readNotificationIds.add(notification.id);
+    sortInboxNotificationCards();
     return true;
 }
 
 async function loadOutboundMessages() {
     try {
         const response = await window.finoraApi.request("/messages");
+        if (!Array.isArray(response.data))
+            throw new Error("O servidor devolveu mensagens num formato inválido.");
         outboundMessages = response.data;
         renderOutboundMessages();
     } catch (error) {
@@ -768,6 +858,20 @@ toggleNotificationSelection.addEventListener("click", () => {
     notificationCards.forEach(closeSwipeAction);
     outboundCards.forEach(closeSwipeAction);
     renderNotifications();
+    notificationCards.forEach((card) => {
+        card.classList.toggle("is-selection-mode", isSelectingNotifications);
+        const selection = card.querySelector(".notification-select");
+        if (isSelectingNotifications) selection?.removeAttribute("hidden");
+        else selection?.setAttribute("hidden", "");
+        void card.offsetWidth;
+    });
+    outboundCards.forEach((card) => {
+        card.classList.toggle("is-selection-mode", isSelectingNotifications);
+        const selection = card.querySelector(".notification-select");
+        if (isSelectingNotifications) selection?.removeAttribute("hidden");
+        else selection?.setAttribute("hidden", "");
+        void card.offsetWidth;
+    });
 });
 selectAllNotifications.addEventListener("change", () => {
     [...notificationCards, ...outboundCards].filter((card) => !card.hidden).forEach((card) => {
@@ -781,7 +885,92 @@ deleteSelectedNotifications.addEventListener("click", () => {
     deleteNotifications(selectedNotificationIds);
 });
 
-document.getElementById("openNotificationComposer").addEventListener("click", () => {
+const recipientPicker = document.getElementById("notificationRecipientPicker");
+
+function setRecipientTarget(row) {
+    const kind = row.querySelector(".notification-recipient-kind").value;
+    const target = row.querySelector(".notification-recipient-target");
+    const email = row.querySelector(".notification-recipient-email");
+    target.replaceChildren();
+    target.hidden = kind === "email";
+    email.hidden = kind !== "email";
+    target.required = kind !== "email";
+    email.required = kind === "email";
+
+    const options = kind === "user"
+        ? notificationRecipientUsers
+            .filter((user) => user.status === "active")
+            .map((user) => [String(user.id), `${user.fullName} · ${user.email}`])
+        : kind === "profile"
+            ? notificationRecipientProfiles.map((profile) =>
+                [String(profile.id), `${profile.name} (${profile.description || "Grupo"})`])
+            : kind === "company"
+                ? notificationRecipientCompanies.map((company) =>
+                    [String(company.id), company.name])
+                : [];
+    options.forEach(([value, label]) => target.add(new Option(label, value)));
+    row.querySelector(".notification-recipient-remove").hidden =
+        recipientPicker.querySelectorAll(".notification-recipient-row").length === 1;
+}
+
+function createRecipientRow() {
+    const template = recipientPicker.querySelector(".notification-recipient-row");
+    const row = template.cloneNode(true);
+    row.querySelector(".notification-recipient-kind").value = "user";
+    row.querySelector(".notification-recipient-email").value = "";
+    setRecipientTarget(row);
+    recipientPicker.append(row);
+    return row;
+}
+
+function resetRecipientPicker() {
+    const rows = [...recipientPicker.querySelectorAll(".notification-recipient-row")];
+    rows.slice(1).forEach((row) => row.remove());
+    const firstRow = rows[0];
+    if (!firstRow) return;
+    firstRow.querySelector(".notification-recipient-kind").value = "user";
+    firstRow.querySelector(".notification-recipient-email").value = "";
+    setRecipientTarget(firstRow);
+}
+
+async function loadRecipientOptions() {
+    if (window.finoraAuth?.isDemo) return;
+    const [users, profiles, companies] = await Promise.all([
+        window.finoraApi.request("/users"),
+        window.finoraApi.request("/profiles"),
+        window.finoraApi.request("/companies"),
+    ]);
+    notificationRecipientUsers = Array.isArray(users.data) ? users.data : [];
+    notificationRecipientProfiles = Array.isArray(profiles.data) ? profiles.data : [];
+    notificationRecipientCompanies = Array.isArray(companies.data) ? companies.data : [];
+    recipientPicker.querySelectorAll(".notification-recipient-row").forEach(setRecipientTarget);
+}
+
+recipientPicker.addEventListener("change", (event) => {
+    const row = event.target.closest(".notification-recipient-row");
+    if (row && event.target.classList.contains("notification-recipient-kind"))
+        setRecipientTarget(row);
+});
+recipientPicker.addEventListener("click", (event) => {
+    const removeButton = event.target.closest(".notification-recipient-remove");
+    if (!removeButton) return;
+    const row = removeButton.closest(".notification-recipient-row");
+    row.remove();
+    recipientPicker.querySelectorAll(".notification-recipient-row").forEach(setRecipientTarget);
+});
+document.getElementById("addNotificationRecipient").addEventListener("click", () => {
+    const row = createRecipientRow();
+    row.querySelector(".notification-recipient-kind").focus();
+});
+
+document.getElementById("openNotificationComposer").addEventListener("click", async () => {
+    try {
+        await loadRecipientOptions();
+    } catch (error) {
+        console.error("Finora recipient options could not be loaded.", error);
+        notificationActionFeedback.textContent =
+            "Não foi possível carregar utilizadores, grupos e empresas.";
+    }
     notificationComposeDialog.showModal();
 });
 document.getElementById("closeNotificationComposer").addEventListener("click", () => {
@@ -799,18 +988,80 @@ document.getElementById("dismissNotificationDetail").addEventListener("click", (
 notificationDetailDialog.addEventListener("click", (event) => {
     if (event.target === notificationDetailDialog) notificationDetailDialog.close();
 });
+document.getElementById("notificationSuccessClose").addEventListener("click", () => {
+    notificationSuccessDialog.close();
+});
 notificationComposeDialog.addEventListener("click", (event) => {
     if (event.target === notificationComposeDialog) notificationComposeDialog.close();
+});
+function clearNotificationAttachments() {
+    notificationAttachments = [];
+    notificationAttachmentReadsPending = 0;
+    document.getElementById("notificationAttachment").value = "";
+    document.getElementById("notificationFileAttachment").value = "";
+    document.getElementById("notificationAttachmentPreview").hidden = true;
+    document.getElementById("notificationAttachmentPreview").replaceChildren();
+}
+
+notificationComposeDialog.addEventListener("close", () => {
+    notificationComposeForm.reset();
+    resetRecipientPicker();
+    clearNotificationAttachments();
+    document.getElementById("notificationEmojiPicker").hidden = true;
 });
 notificationComposeForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!notificationComposeForm.reportValidity()) return;
+    if (notificationAttachmentReadsPending > 0) {
+        notificationActionFeedback.textContent =
+            "A aguardar que as imagens e os ficheiros sejam preparados…";
+        return;
+    }
     const channel = document.getElementById("notificationChannel");
+    const recipientEmails = [];
+    recipientPicker.querySelectorAll(".notification-recipient-row").forEach((row) => {
+        const kind = row.querySelector(".notification-recipient-kind").value;
+        if (kind === "email") {
+            const email = row.querySelector(".notification-recipient-email").value.trim();
+            if (email) recipientEmails.push(email);
+            return;
+        }
+        const targetId = Number(row.querySelector(".notification-recipient-target").value);
+        if (kind === "user") {
+            const user = notificationRecipientUsers.find((item) => item.id === targetId);
+            if (user) recipientEmails.push(user.email);
+        } else if (kind === "profile") {
+            const profile = notificationRecipientProfiles.find((item) => item.id === targetId);
+            if (profile) {
+                notificationRecipientUsers
+                    .filter((user) => user.status === "active" && user.profileName === profile.name)
+                    .forEach((user) => recipientEmails.push(user.email));
+            }
+        } else if (kind === "company") {
+            const company = notificationRecipientCompanies.find((item) => item.id === targetId);
+            if (company?.email) recipientEmails.push(company.email);
+            else if (channel.value === "in-app") {
+                notificationRecipientUsers
+                    .filter((user) => user.status === "active")
+                    .forEach((user) => recipientEmails.push(user.email));
+            }
+        }
+    });
+    const recipients = [...new Set(recipientEmails)].join(", ");
+    if (!recipients) {
+        notificationActionFeedback.textContent =
+            "Seleccione pelo menos um destinatário válido.";
+        return;
+    }
     const message = {
-        recipients: document.getElementById("notificationRecipients").value.trim(),
+        recipients,
         channel: channel.value,
         subject: document.getElementById("notificationSubject").value.trim(),
         body: document.getElementById("notificationMessage").value.trim(),
+        attachments: channel.value === "email"
+            ? notificationAttachments.map(({ name, contentType, base64 }) =>
+                ({ name, contentType, base64 }))
+            : [],
     };
     const submitButton = notificationComposeForm.querySelector('[type="submit"]');
     submitButton.disabled = true;
@@ -822,11 +1073,16 @@ notificationComposeForm.addEventListener("submit", async (event) => {
         outboundMessages.unshift(response.data);
         renderOutboundMessages();
         notificationComposeForm.reset();
+        clearNotificationAttachments();
+        document.getElementById("notificationEmailTools").hidden = true;
         notificationComposeDialog.close();
         notificationSuccessTitle.textContent = translate(response.data.channel === "email"
             ? "E-mail enviado com sucesso"
             : "A sua notificação foi enviada");
-        notificationSuccessDialog.showModal();
+        if (notificationSuccessDialog.open) notificationSuccessDialog.close();
+        window.setTimeout(() => {
+            if (!notificationSuccessDialog.open) notificationSuccessDialog.showModal();
+        }, 180);
     } catch (error) {
         console.error("Finora outgoing message could not be recorded.", error);
         notificationActionFeedback.textContent =
@@ -836,10 +1092,166 @@ notificationComposeForm.addEventListener("submit", async (event) => {
     }
 });
 document.getElementById("notificationChannel").addEventListener("change", (event) => {
-    document.getElementById("notificationRecipientHelp").textContent =
-        event.target.value === "email"
-            ? "Separe até 10 endereços de e-mail por vírgulas."
-            : "Para notificações, indique contas activas desta empresa, separadas por vírgulas.";
+    const isEmail = event.target.value === "email";
+    document.getElementById("notificationRecipientHelp").textContent = isEmail
+        ? "Escolha utilizadores, grupos, empresas ou indique endereços de e-mail."
+        : "Escolha utilizadores ou grupos activos desta empresa.";
+    document.getElementById("notificationEmailTools").hidden = !isEmail;
+    if (!isEmail) {
+        clearNotificationAttachments();
+        document.getElementById("notificationEmojiPicker").hidden = true;
+    }
+});
+document.getElementById("notificationEmojiButton").addEventListener("click", () => {
+    const picker = document.getElementById("notificationEmojiPicker");
+    picker.hidden = !picker.hidden;
+});
+const notificationEmojiPicker = document.getElementById("notificationEmojiPicker");
+const notificationEmojiGrid = document.getElementById("notificationEmojiGrid");
+
+function renderNotificationEmojiCategory(category) {
+    const emojis = notificationEmojiCategories[category] || notificationEmojiCategories.smileys;
+    const buttons = emojis.map((emoji) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.emoji = emoji;
+        button.setAttribute("aria-label", `Adicionar ${emoji}`);
+        button.textContent = emoji;
+        return button;
+    });
+    notificationEmojiGrid.replaceChildren(...buttons);
+    notificationEmojiGrid.scrollTop = 0;
+}
+
+notificationEmojiPicker.addEventListener("click", (event) => {
+    const categoryButton = event.target.closest("[data-emoji-category]");
+    if (categoryButton) {
+        notificationEmojiPicker
+            .querySelectorAll("[data-emoji-category]")
+            .forEach((button) => button.classList.toggle("is-active", button === categoryButton));
+        renderNotificationEmojiCategory(categoryButton.dataset.emojiCategory);
+        return;
+    }
+    const emojiButton = event.target.closest("[data-emoji]");
+    if (!emojiButton) return;
+    const message = document.getElementById("notificationMessage");
+    message.setRangeText(emojiButton.dataset.emoji, message.selectionStart, message.selectionEnd, "end");
+    message.focus();
+    notificationEmojiPicker.hidden = true;
+});
+
+document.addEventListener("click", (event) => {
+    if (notificationEmojiPicker.hidden) return;
+    if (!event.target.closest("#notificationEmojiPicker")
+        && !event.target.closest("#notificationEmojiButton")) {
+        notificationEmojiPicker.hidden = true;
+    }
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") notificationEmojiPicker.hidden = true;
+});
+renderNotificationEmojiCategory("smileys");
+
+function readNotificationAttachment(file) {
+    notificationAttachmentReadsPending++;
+    const submitButton = notificationComposeForm.querySelector('[type="submit"]');
+    submitButton.disabled = true;
+    const reader = new FileReader();
+    reader.onload = () => {
+        notificationAttachments.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            name: file.name,
+            contentType: file.type || "application/octet-stream",
+            base64: String(reader.result).split(",")[1] || "",
+        });
+        notificationAttachmentReadsPending--;
+        submitButton.disabled = notificationAttachmentReadsPending > 0;
+        renderAttachmentPreview();
+    };
+    reader.onerror = () => {
+        notificationAttachmentReadsPending--;
+        submitButton.disabled = notificationAttachmentReadsPending > 0;
+        notificationActionFeedback.textContent =
+            `Não foi possível preparar o ficheiro ${file.name}.`;
+    };
+    reader.readAsDataURL(file);
+}
+
+document.getElementById("notificationAttachment").addEventListener("change", (event) => {
+    const files = [...(event.target.files || [])];
+    if (!files.length) return;
+    if (notificationAttachments.length + files.length > 10) {
+        notificationActionFeedback.textContent = "Pode adicionar no máximo 10 ficheiros.";
+        event.target.value = "";
+        return;
+    }
+    files.forEach((file) => {
+        if (!file.type.startsWith("image/")) {
+            notificationActionFeedback.textContent = "Seleccione apenas ficheiros de imagem.";
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            notificationActionFeedback.textContent = `${file.name} excede o limite de 10 MB.`;
+            return;
+        }
+        readNotificationAttachment(file);
+    });
+    event.target.value = "";
+});
+
+document.getElementById("notificationFileAttachment").addEventListener("change", (event) => {
+    const files = [...(event.target.files || [])];
+    if (notificationAttachments.length + files.length > 10) {
+        notificationActionFeedback.textContent = "Pode adicionar no máximo 10 ficheiros.";
+        event.target.value = "";
+        return;
+    }
+    files.forEach((file) => {
+        if (file.size > 10 * 1024 * 1024) {
+            notificationActionFeedback.textContent = `${file.name} excede o limite de 10 MB.`;
+            return;
+        }
+        readNotificationAttachment(file);
+    });
+    event.target.value = "";
+});
+
+function renderAttachmentPreview() {
+    const preview = document.getElementById("notificationAttachmentPreview");
+    preview.replaceChildren();
+    notificationAttachments.slice(0, 10).forEach((attachment) => {
+        const chip = document.createElement("span");
+        chip.className = "notification-attachment-chip";
+        chip.dataset.attachmentId = attachment.id;
+        if (attachment.contentType.startsWith("image/")) {
+            const image = document.createElement("img");
+            image.src = `data:${attachment.contentType};base64,${attachment.base64}`;
+            image.alt = "";
+            chip.append(image);
+        }
+        const name = document.createElement("span");
+        name.textContent = attachment.name;
+        chip.append(name);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "notification-attachment-remove";
+        remove.dataset.removeAttachment = attachment.id;
+        remove.setAttribute("aria-label", `Remover ${attachment.name}`);
+        remove.textContent = "×";
+        chip.append(remove);
+        preview.append(chip);
+    });
+    preview.hidden = notificationAttachments.length === 0;
+}
+
+document.getElementById("notificationAttachmentPreview").addEventListener("click", (event) => {
+    const removeButton = event.target.closest("[data-remove-attachment]");
+    if (!removeButton) return;
+    const attachmentId = removeButton.dataset.removeAttachment;
+    notificationAttachments = notificationAttachments.filter((attachment) =>
+        attachment.id !== attachmentId);
+    renderAttachmentPreview();
 });
 const handleNotificationCardClick = (event) => {
     if (!(event.target instanceof Element)) return;
@@ -927,6 +1339,18 @@ window.addEventListener("finora:notificationcreated", (event) => {
 });
 window.addEventListener("finora:notificationsrefreshrequest", () => {
     void loadInboxNotifications();
+});
+window.setInterval(() => {
+    if (!document.hidden) void loadInboxNotifications();
+}, 10000);
+window.setInterval(() => {
+    if (!document.hidden) void loadOutboundMessages();
+}, 10000);
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+        void loadInboxNotifications();
+        void loadOutboundMessages();
+    }
 });
 renderNotifications();
 window.finoraAuth?.ready.then((user) => {

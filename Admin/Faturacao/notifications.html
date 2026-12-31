@@ -9,13 +9,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/dashboard.css?v=31" />
-    <link rel="stylesheet" href="../../Assets/app-controls.css?v=18" />
+    <link rel="stylesheet" href="assets/dashboard.css?v=42" />
+    <link rel="stylesheet" href="../../Assets/app-controls.css?v=20" />
     <script src="../../Assets/auth-client.js" defer></script>
     <script src="assets/js/auth-guard.js?v=6" defer></script>
-    <script src="../../Assets/app-controls.js?v=11" defer></script>
+    <script src="../../Assets/app-controls.js?v=16" defer></script>
     <script src="assets/js/sidebar.js?v=10" defer></script>
-    <script src="assets/js/notifications.js?v=16" defer></script>
+    <script src="assets/js/notifications.js?v=26" defer></script>
   </head>
   <body>
     <div class="dashboard-shell notifications-page">
@@ -113,6 +113,7 @@
         </div>
         <p class="notification-detail-message" id="notificationDetailMessage"></p>
         <dl class="notification-detail-meta" id="notificationDetailMeta"></dl>
+        <section class="notification-detail-attachments" id="notificationDetailAttachments" aria-label="Ficheiros enviados" hidden></section>
         <div class="dialog-actions">
           <button class="button button-primary" id="dismissNotificationDetail" type="button">Fechar</button>
         </div>
@@ -131,8 +132,21 @@
         <div class="notification-compose-fields">
           <label class="invoice-field">
             <span class="invoice-field-label">Destinatários *</span>
-            <textarea id="notificationRecipients" rows="2" maxlength="800" required placeholder="cliente@empresa.ao, outro@empresa.ao"></textarea>
-            <small id="notificationRecipientHelp">Separe endereços de e-mail por vírgulas. Para notificações, use contas activas desta empresa.</small>
+            <div class="notification-recipient-picker" id="notificationRecipientPicker" aria-label="Destinatários">
+              <div class="notification-recipient-row">
+                <select class="notification-recipient-kind" aria-label="Tipo de destinatário">
+                  <option value="user">Utilizador</option>
+                  <option value="profile">Grupo</option>
+                  <option value="company">Empresa</option>
+                  <option value="email">E-mail</option>
+                </select>
+                <select class="notification-recipient-target" aria-label="Utilizador destinatário" required></select>
+                <input class="notification-recipient-email" type="email" maxlength="254" aria-label="Endereço de e-mail" placeholder="cliente@empresa.ao" hidden />
+                <button class="notification-recipient-remove" type="button" aria-label="Remover destinatário" title="Remover" hidden>×</button>
+              </div>
+            </div>
+            <button class="notification-recipient-add" id="addNotificationRecipient" type="button" aria-label="Adicionar destinatário" title="Adicionar utilizador, grupo ou empresa">+</button>
+            <small id="notificationRecipientHelp">Comece com um utilizador e use + para adicionar outros utilizadores, grupos ou empresas.</small>
           </label>
           <label class="invoice-field">
             <span class="invoice-field-label">Canal *</span>
@@ -145,10 +159,37 @@
             <span class="invoice-field-label">Assunto *</span>
             <input id="notificationSubject" maxlength="120" required />
           </label>
-          <label class="invoice-field">
+          <div class="invoice-field">
             <span class="invoice-field-label">Mensagem *</span>
-            <textarea id="notificationMessage" rows="5" maxlength="2000" required></textarea>
-          </label>
+            <div class="notification-message-editor">
+              <textarea id="notificationMessage" rows="5" maxlength="2000" required></textarea>
+              <div class="notification-attachment-preview" id="notificationAttachmentPreview" hidden></div>
+            </div>
+            <div class="notification-email-tools" id="notificationEmailTools" hidden>
+              <button type="button" class="notification-tool-button" id="notificationEmojiButton" aria-label="Adicionar emoji" title="Adicionar emoji">😊</button>
+              <label class="notification-tool-button notification-upload-button" aria-label="Adicionar imagem" title="Adicionar imagem">
+                <input id="notificationAttachment" type="file" accept="image/*" multiple hidden />
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l4-4 3 3 3-4 6 5M9 9.5h.01" /></svg>
+              </label>
+              <label class="notification-tool-button notification-upload-button" aria-label="Adicionar ficheiros" title="Adicionar ficheiros">
+                <input id="notificationFileAttachment" type="file" multiple hidden />
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l3 3v13H5V4zM16 4v4h4M8 12h8M8 16h6" /></svg>
+              </label>
+              <div class="notification-emoji-picker" id="notificationEmojiPicker" hidden aria-label="Emojis">
+                <div class="notification-emoji-category-tabs" role="tablist" aria-label="Categorias de emojis">
+                  <button type="button" class="is-active" data-emoji-category="smileys" aria-label="Sorrisos">😀</button>
+                  <button type="button" data-emoji-category="gestures" aria-label="Gestos">👍</button>
+                  <button type="button" data-emoji-category="people" aria-label="Pessoas">👩</button>
+                  <button type="button" data-emoji-category="animals" aria-label="Animais">🐶</button>
+                  <button type="button" data-emoji-category="food" aria-label="Comida">🍕</button>
+                  <button type="button" data-emoji-category="objects" aria-label="Objetos">💼</button>
+                  <button type="button" data-emoji-category="symbols" aria-label="Símbolos">❤️</button>
+                  <button type="button" data-emoji-category="flags" aria-label="Bandeiras">🏳️</button>
+                </div>
+                <div class="notification-emoji-grid" id="notificationEmojiGrid"></div>
+              </div>
+            </div>
+          </div>
           <p class="notification-demo-note">Os e-mails são enviados pelo servidor. As notificações são entregues às contas activas indicadas.</p>
         </div>
         <div class="dialog-actions">
@@ -165,7 +206,7 @@
           <path d="m14 24 7 7 14-15" />
         </svg>
         <form method="dialog">
-          <button class="button button-primary" type="submit">Fechar</button>
+          <button class="button button-primary" id="notificationSuccessClose" type="submit">Fechar</button>
         </form>
       </div>
     </dialog>

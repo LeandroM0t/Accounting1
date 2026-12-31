@@ -5,6 +5,7 @@
     theme: "finora.theme",
     notificationUnreadCount: "finora.notifications.unread-count",
     notificationReadIds: "finora.notifications.read-ids",
+    notificationDeletedIds: "finora.notifications.deleted-ids",
     notificationReadOverdueInvoiceIds: "finora.notifications.read-overdue-invoice-ids",
   };
   window.finoraNotificationState = Object.freeze({
@@ -3931,15 +3932,29 @@
     let expiryTimer;
     let hubConnection;
     let hubRetryTimer;
+    const getDeletedNotificationIds = () => {
+      try {
+        const ids = JSON.parse(localStorage.getItem(storageKeys.notificationDeletedIds) || "[]");
+        return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : []);
+      } catch (error) {
+        console.error("Finora deleted notification state could not be read.", error);
+        return new Set();
+      }
+    };
     let signalRLoadPromise;
     const update = () => {
       window.clearTimeout(expiryTimer);
       const now = Date.now();
-      const visibleNotifications = inboxNotifications.filter((notification) => {
+      const deletedNotificationIds = getDeletedNotificationIds();
+      const visibleNotifications = inboxNotifications
+        .filter((notification) => {
+        if (!notification || deletedNotificationIds.has(notification.id)) return false;
         if (!notification.readAt) return true;
         const readAt = Date.parse(notification.readAt);
         return Number.isFinite(readAt) && now - readAt <= seenRetentionMs;
-      });
+      })
+        .sort((left, right) =>
+          (Date.parse(right.createdAt || "") || 0) - (Date.parse(left.createdAt || "") || 0));
       const unreadCount = visibleNotifications.filter((notification) => !notification.readAt).length;
       const bell = controlBar.querySelector(".finora-bell");
       const dot = controlBar.querySelector(".finora-notification-dot");
@@ -3983,8 +3998,14 @@
       if (nextExpiry) expiryTimer = window.setTimeout(update, nextExpiry - now + 1);
     };
     const setInboxNotifications = (notifications, error = "") => {
-      inboxNotifications = [...notifications];
+      const deletedNotificationIds = getDeletedNotificationIds();
+      inboxNotifications = [...notifications].filter((notification) =>
+        notification && !deletedNotificationIds.has(notification.id));
       for (const [id, notification] of liveNotifications) {
+        if (deletedNotificationIds.has(id)) {
+          liveNotifications.delete(id);
+          continue;
+        }
         if (inboxNotifications.some((current) => current.id === id)) {
           liveNotifications.delete(id);
         } else {
@@ -4010,7 +4031,8 @@
     window.addEventListener("storage", (event) => {
       if (!event.key
         || event.key === storageKeys.notificationUnreadCount
-        || event.key === storageKeys.notificationReadIds)
+        || event.key === storageKeys.notificationReadIds
+        || event.key === storageKeys.notificationDeletedIds)
         refresh();
     });
     const scheduleHubRetry = () => {
@@ -4051,6 +4073,7 @@
             console.error("Finora received an invalid real-time notification.");
             return;
           }
+          if (getDeletedNotificationIds().has(notification.id)) return;
           if (inboxNotifications.some((current) => current.id === notification.id)) return;
           liveNotifications.set(notification.id, notification);
           arrivingNotificationIds.add(notification.id);
@@ -4082,6 +4105,10 @@
       if (user && !window.finoraAuth?.isDemo) void startHub();
     }).catch((error) => {
       console.error("Finora real-time notifications could not start.", error);
+    });
+    window.setInterval(refresh, 10000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refresh();
     });
     update();
     return setInboxNotifications;

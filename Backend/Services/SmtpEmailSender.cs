@@ -22,10 +22,17 @@ public sealed class SmtpEmailOptions
         && MailAddress.TryCreate(From, out _);
 }
 
+public sealed record EmailAttachment(string Name, string ContentType, string Base64);
+
 public interface IEmailSender
 {
     bool IsConfigured { get; }
-    Task SendAsync(string recipient, string subject, string body, CancellationToken cancellationToken);
+    Task SendAsync(
+        string recipient,
+        string subject,
+        string body,
+        CancellationToken cancellationToken,
+        IReadOnlyList<EmailAttachment>? attachments = null);
 }
 
 public sealed class SmtpEmailSender(IOptions<SmtpEmailOptions> options) : IEmailSender
@@ -35,7 +42,11 @@ public sealed class SmtpEmailSender(IOptions<SmtpEmailOptions> options) : IEmail
     public bool IsConfigured => _options.IsConfigured;
 
     public async Task SendAsync(
-        string recipient, string subject, string body, CancellationToken cancellationToken)
+        string recipient,
+        string subject,
+        string body,
+        CancellationToken cancellationToken,
+        IReadOnlyList<EmailAttachment>? attachments = null)
     {
         using var message = new MailMessage
         {
@@ -45,6 +56,15 @@ public sealed class SmtpEmailSender(IOptions<SmtpEmailOptions> options) : IEmail
             IsBodyHtml = false
         };
         message.To.Add(new MailAddress(recipient));
+        if (attachments is not null)
+        {
+            foreach (var attachment in attachments)
+            {
+                var bytes = Convert.FromBase64String(attachment.Base64);
+                var stream = new MemoryStream(bytes, writable: false);
+                message.Attachments.Add(new Attachment(stream, attachment.Name, attachment.ContentType));
+            }
+        }
 
         using var client = new SmtpClient(_options.Host, _options.Port)
         {

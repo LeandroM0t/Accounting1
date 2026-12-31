@@ -15,6 +15,10 @@ using Npgsql;
 using NpgsqlTypes;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 80 * 1024 * 1024;
+});
 var frontendRoot = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, ".."));
 var serverUrls = builder.Configuration["Urls"] ?? "http://127.0.0.1:3001";
 var connectionString = builder.Configuration.GetConnectionString("Finora")
@@ -235,6 +239,7 @@ api.MapGet("/messages", async (HttpContext httpContext, CancellationToken cancel
 {
     var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
     await using var connection = await OpenConnectionAsync(connectionString);
+    await EnsureAttachmentTableAsync(connection, cancellationToken);
     await using var command = new NpgsqlCommand("""
         SELECT message_id, recipients, channel, subject, body, created_at, delivery_status
         FROM outbound_messages
@@ -247,10 +252,32 @@ api.MapGet("/messages", async (HttpContext httpContext, CancellationToken cancel
     var messages = new List<OutboundMessageResponse>();
     while (await reader.ReadAsync(cancellationToken))
     {
+        var messageId = reader.GetInt64(0);
+        var attachments = new List<OutboundMessageAttachmentResponse>();
+        await using var attachmentsConnection = await OpenConnectionAsync(connectionString);
+        await using var attachmentsCommand = new NpgsqlCommand("""
+            SELECT attachment_id, file_name, content_type, size_bytes,
+                   encode(content, 'base64')
+            FROM outbound_message_attachments
+            WHERE message_id = @messageId
+            ORDER BY attachment_id;
+            """, attachmentsConnection);
+        attachmentsCommand.Parameters.AddWithValue("messageId", messageId);
+        await using var attachmentsReader = await attachmentsCommand.ExecuteReaderAsync(cancellationToken);
+        while (await attachmentsReader.ReadAsync(cancellationToken))
+        {
+            attachments.Add(new OutboundMessageAttachmentResponse(
+                attachmentsReader.GetInt64(0),
+                attachmentsReader.GetString(1),
+                attachmentsReader.GetString(2),
+                attachmentsReader.GetInt64(3),
+                attachmentsReader.GetString(4)));
+        }
+        await attachmentsReader.CloseAsync();
         messages.Add(new OutboundMessageResponse(
             reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
             reader.GetString(3), reader.GetString(4), reader.GetDateTime(5),
-            reader.GetString(6)));
+            reader.GetString(6), attachments));
     }
 
     return Results.Ok(new { data = messages });
@@ -280,6 +307,37 @@ api.MapPost("/messages", async Task<IResult> (
         return Invalid("body", "Enter a message using at most 2000 characters.");
     if (subject.Any(char.IsControl))
         return Invalid("subject", "The subject contains unsupported characters.");
+    var emailAttachments = new List<EmailAttachment>();
+    if (channel == "email" && input.Attachments is not null)
+    {
+        if (input.Attachments.Count > 10)
+            return Invalid("attachments", "A maximum of 10 attachments is allowed.");
+        var totalBytes = 0;
+        foreach (var attachment in input.Attachments)
+        {
+            if (string.IsNullOrWhiteSpace(attachment.Name)
+                || attachment.Name.Length > 255
+                || string.IsNullOrWhiteSpace(attachment.ContentType)
+                || string.IsNullOrWhiteSpace(attachment.Base64)
+                || attachment.Base64.Length > 14_000_000)
+                return Invalid("attachments", "Only valid attachments up to 10 MB each are allowed.");
+            try
+            {
+                var bytes = Convert.FromBase64String(attachment.Base64);
+                totalBytes += bytes.Length;
+                if (bytes.Length > 10 * 1024 * 1024)
+                    return Invalid("attachments", "Only valid attachments up to 10 MB each are allowed.");
+                emailAttachments.Add(new EmailAttachment(
+                    attachment.Name, attachment.ContentType, attachment.Base64));
+            }
+            catch (FormatException)
+            {
+                return Invalid("attachments", "The image attachment is not valid base64 data.");
+            }
+        }
+        if (totalBytes > 50 * 1024 * 1024)
+            return Invalid("attachments", "The total attachment size cannot exceed 50 MB.");
+    }
 
     var recipientEmails = recipientsInput.Split(',', StringSplitOptions.TrimEntries);
     if (recipientEmails.Length is < 1 or > 10
@@ -294,6 +352,7 @@ api.MapPost("/messages", async Task<IResult> (
     var user = AccountEndpoints.GetAuthenticatedUser(httpContext);
     var recipientUserIds = new List<int>();
     await using var connection = await OpenConnectionAsync(connectionString);
+    await EnsureAttachmentTableAsync(connection, cancellationToken);
     await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
     if (channel == "in-app")
@@ -340,8 +399,31 @@ api.MapPost("/messages", async Task<IResult> (
     await reader.ReadAsync(cancellationToken);
     var message = new OutboundMessageResponse(
         reader.GetInt64(0), string.Join(", ", recipientEmails), channel, subject, body,
-        reader.GetDateTime(1), channel == "email" ? "queued" : "delivered");
+        reader.GetDateTime(1), channel == "email" ? "queued" : "delivered",
+        []);
     await reader.CloseAsync();
+
+    var savedAttachments = new List<OutboundMessageAttachmentResponse>();
+    foreach (var attachment in emailAttachments)
+    {
+        var bytes = Convert.FromBase64String(attachment.Base64);
+        await using var attachmentCommand = new NpgsqlCommand("""
+            INSERT INTO outbound_message_attachments
+                (message_id, file_name, content_type, size_bytes, content)
+            VALUES (@messageId, @fileName, @contentType, @sizeBytes, @content)
+            RETURNING attachment_id;
+            """, connection, transaction);
+        attachmentCommand.Parameters.AddWithValue("messageId", message.Id);
+        attachmentCommand.Parameters.AddWithValue("fileName", attachment.Name);
+        attachmentCommand.Parameters.AddWithValue("contentType", attachment.ContentType);
+        attachmentCommand.Parameters.AddWithValue("sizeBytes", (long)bytes.Length);
+        attachmentCommand.Parameters.AddWithValue("content", bytes);
+        var attachmentId = (long)(await attachmentCommand.ExecuteScalarAsync(cancellationToken))!;
+        savedAttachments.Add(new OutboundMessageAttachmentResponse(
+            attachmentId, attachment.Name, attachment.ContentType, bytes.Length,
+            attachment.Base64));
+    }
+    message = message with { Attachments = savedAttachments };
 
     var pendingNotifications = new List<(int RecipientUserId, InboxNotificationResponse Notification)>();
     if (channel == "in-app")
@@ -396,7 +478,8 @@ api.MapPost("/messages", async Task<IResult> (
         {
             foreach (var recipient in recipientEmails)
             {
-                await emailSender.SendAsync(recipient, subject, body, cancellationToken);
+                await emailSender.SendAsync(
+                    recipient, subject, body, cancellationToken, emailAttachments);
                 sentCount++;
             }
         }
@@ -1436,8 +1519,6 @@ api.MapPost("/invoices", async Task<IResult> (InvoiceInput input, HttpContext ht
     }
 });
 
-
-
 if (hasLanCertificate)
     app.Run();
 else
@@ -1456,6 +1537,23 @@ static async Task<NpgsqlConnection> OpenConnectionAsync(string connectionString)
     var connection = new NpgsqlConnection(connectionString);
     await connection.OpenAsync();
     return connection;
+}
+
+static async Task EnsureAttachmentTableAsync(
+    NpgsqlConnection connection,
+    CancellationToken cancellationToken)
+{
+    await using var command = new NpgsqlCommand("""
+        CREATE TABLE IF NOT EXISTS outbound_message_attachments (
+            attachment_id bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+            message_id bigint NOT NULL REFERENCES outbound_messages (message_id) ON DELETE CASCADE,
+            file_name varchar(255) NOT NULL,
+            content_type varchar(255) NOT NULL,
+            size_bytes bigint NOT NULL CHECK (size_bytes >= 0),
+            content bytea NOT NULL
+        );
+        """, connection);
+    await command.ExecuteNonQueryAsync(cancellationToken);
 }
 
 static string? GetDatabaseName(string connectionString) =>
@@ -1677,9 +1775,17 @@ record HistoryActivityInput(string? Page, string? Action);
 record HistoryEventResponse(
     long Id, int? ActorUserId, string ActorName, string Action,
     string ResourceType, string? ResourceId, string Result, DateTime OccurredAt);
-record OutboundMessageInput(string? Recipients, string? Channel, string? Subject, string? Body);
+record OutboundMessageInput(
+    string? Recipients,
+    string? Channel,
+    string? Subject,
+    string? Body,
+    List<EmailAttachmentInput>? Attachments);
+record EmailAttachmentInput(string? Name, string? ContentType, string? Base64);
+record OutboundMessageAttachmentResponse(
+    long Id, string Name, string ContentType, long SizeBytes, string Base64);
 record OutboundMessageResponse(
     long Id, string Recipients, string Channel, string Subject, string Body, DateTime CreatedAt,
-    string DeliveryStatus);
+    string DeliveryStatus, List<OutboundMessageAttachmentResponse> Attachments);
 record InboxNotificationResponse(
     string Id, string Subject, string Message, DateTime CreatedAt, DateTime? ReadAt);
